@@ -1,0 +1,230 @@
+"""Checks that must pass before a sheet is allowed to print.
+
+The sheet is meant to be trusted at a glance, so anything that cannot be
+verified is reported as a problem rather than quietly printed.  Problems are
+split into:
+
+  errors   - printing is blocked
+  warnings - printed, but called out on screen and in the run log
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date
+
+from .models import Draw
+
+LETTER_RE = re.compile(r"^[A-Z]$")
+NUMBER_RE = re.compile(r"^\d{1,2}$")
+
+
+@dataclass
+class Report:
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def error(self, msg: str) -> None:
+        self.errors.append(msg)
+
+    def warn(self, msg: str) -> None:
+        self.warnings.append(msg)
+
+    def merge(self, other: "Report") -> None:
+        self.errors += other.errors
+        self.warnings += other.warnings
+
+
+def _expected_bonus(spec) -> tuple[int, bool]:
+    """Read the 'bonus' rule -> (count, optional)."""
+    if spec in (None, 0, "0", False):
+        return 0, False
+    if isinstance(spec, int):
+        return spec, False
+    text = str(spec)
+    if text.startswith("optional:"):
+        return int(text.split(":", 1)[1]), True
+    return int(text), False
+
+
+def check_draw(draw: Draw, spec: dict) -> Report:
+    """Validate one lottery against its config entry."""
+    r = Report()
+    where = "{} ({})".format(spec["key"], draw.name_en or spec["match"])
+    expect = spec.get("expect", {}) or {}
+
+    # --- draw number -------------------------------------------------
+    if not re.fullmatch(r"\d{1,7}", draw.draw_no or ""):
+        r.error("{}: draw number {!r} is not a plain number".format(where, draw.draw_no))
+
+    # --- shape of the main numbers -----------------------------------
+    want_tiers = expect.get("tiers")
+    if want_tiers:
+        got = [len(t) for t in draw.tiers]
+        if got != list(want_tiers):
+            r.error(
+                "{}: expected number rows {} but read {} -> {}".format(
+                    where, list(want_tiers), got, draw.tiers
+                )
+            )
+    elif not draw.tiers:
+        r.error("{}: no winning numbers were found".format(where))
+
+    for tier in draw.tiers:
+        for n in tier:
+            if not NUMBER_RE.fullmatch(n):
+                r.error("{}: {!r} is not a 1 or 2 digit number".format(where, n))
+
+    # Ball draws cannot repeat a number; digit draws can.
+    default_distinct = len(draw.tiers) == 1 and int(spec.get("pad", 1)) == 2
+    if expect.get("distinct", default_distinct):
+        flat = [n.lstrip("0") or "0" for t in draw.tiers for n in t]
+        dupes = sorted({n for n in flat if flat.count(n) > 1})
+        if dupes:
+            r.error("{}: repeated number(s) {} in a single draw".format(where, dupes))
+
+    # --- letter ------------------------------------------------------
+    if expect.get("letter"):
+        if not draw.letter:
+            r.error("{}: an English letter was expected but none was found".format(where))
+        elif not LETTER_RE.fullmatch(draw.letter):
+            r.error("{}: letter {!r} is not a single A-Z character".format(where, draw.letter))
+    elif draw.letter:
+        r.warn("{}: a letter ({}) appeared but none was expected".format(where, draw.letter))
+
+    # --- zodiac ------------------------------------------------------
+    if expect.get("zodiac") and not draw.zodiac:
+        r.error("{}: a zodiac sign was expected but none was found".format(where))
+    if draw.zodiac and not expect.get("zodiac"):
+        r.warn("{}: a zodiac sign ({}) appeared but none was expected".format(where, draw.zodiac))
+
+    # --- extra highlighted number ------------------------------------
+    if expect.get("super_number") and not draw.super_number:
+        r.error("{}: the extra (highlighted) number was expected but not found".format(where))
+    if draw.super_number and not expect.get("super_number"):
+        r.warn("{}: an extra number ({}) appeared unexpectedly".format(where, draw.super_number))
+    if draw.super_number and not NUMBER_RE.fullmatch(draw.super_number):
+        r.error(
+            "{}: extra number {!r} is not a 1 or 2 digit number".format(where, draw.super_number)
+        )
+
+    # --- small bonus digits ------------------------------------------
+    want_bonus, optional = _expected_bonus(expect.get("bonus", 0))
+    got_bonus = len(draw.bonus)
+    if want_bonus == 0 and got_bonus:
+        r.warn("{}: {} bonus digit(s) appeared but none were expected".format(where, got_bonus))
+    elif want_bonus and got_bonus == 0 and not optional:
+        r.error(
+            "{}: {} bonus digits were expected but none were found".format(where, want_bonus)
+        )
+    elif got_bonus and got_bonus != want_bonus:
+        r.error(
+            "{}: expected {} bonus digits, read {} {}".format(
+                where, want_bonus, got_bonus, draw.bonus
+            )
+        )
+    for d in draw.bonus:
+        if not re.fullmatch(r"\d", d):
+            r.error("{}: bonus value {!r} is not a single digit".format(where, d))
+
+    if draw.bonus_image and not draw.bonus:
+        r.error(
+            "{}: this draw published a special-number graphic but the digits could not "
+            "be read. Enter them by hand with:  run.bat fix {} bonus <digits>".format(
+                where, spec["key"]
+            )
+        )
+
+    for note in draw.notes:
+        r.warn("{}: {}".format(where, note))
+
+    return r
+
+
+def check_sheet(
+    draws: dict,
+    specs: list,
+    target: date,
+    site_dates: dict,
+    previous: dict,
+) -> Report:
+    """Validate the whole day's sheet."""
+    r = Report()
+
+    # every website must be reporting the day we are printing
+    for site, iso in site_dates.items():
+        if iso != target.isoformat():
+            r.error(
+                "{} is showing results for {}, not {}. The draw may not be published "
+                "yet.".format(site, iso, target.isoformat())
+            )
+
+    for spec in specs:
+        key = spec["key"]
+        draw = draws.get(key)
+        if draw is None:
+            message = (
+                "{}: '{}' was not found on the {} website. Check the 'match' name in "
+                "config.yaml.".format(key, spec["match"], spec["source"])
+            )
+            # A lottery marked "optional: true" simply leaves its row off the
+            # sheet when it is not drawn that day.
+            (r.warn if spec.get("optional") else r.error)(message)
+            continue
+        if draw.draw_date and draw.draw_date != target.isoformat():
+            r.error(
+                "{}: this draw is dated {}, expected {}".format(
+                    key, draw.draw_date, target.isoformat()
+                )
+            )
+        r.merge(check_draw(draw, spec))
+
+        # Every one of these lotteries is drawn daily, so the draw number
+        # must have moved on by exactly the number of days since the last sheet.
+        prev = previous.get(key)
+        if prev and draw.draw_no.isdigit() and prev[0].isdigit():
+            gap = (target - prev[1]).days
+            expected = int(prev[0]) + gap
+            actual = int(draw.draw_no)
+            if actual == int(prev[0]):
+                r.error(
+                    "{}: draw number {} is the same as on {} - the website has not "
+                    "updated yet.".format(key, actual, prev[1].isoformat())
+                )
+            elif actual < int(prev[0]):
+                r.error(
+                    "{}: draw number went backwards ({} on {} -> {} today)".format(
+                        key, prev[0], prev[1].isoformat(), actual
+                    )
+                )
+            elif actual != expected:
+                r.warn(
+                    "{}: draw number is {} but {} was expected from {} on {}".format(
+                        key, actual, expected, prev[0], prev[1].isoformat()
+                    )
+                )
+
+    extra = set(draws) - {s["key"] for s in specs}
+    for key in sorted(extra):
+        r.warn("{}: found on the website but not configured, so not printed".format(key))
+
+    return r
+
+
+def compare(a: dict, b: dict) -> list:
+    """Differences between two independent scrapes of the same day."""
+    diffs = []
+    for key in sorted(set(a) | set(b)):
+        da, db = a.get(key), b.get(key)
+        if da is None or db is None:
+            diffs.append("{}: present in only one of the two reads".format(key))
+            continue
+        for f in ("draw_no", "tiers", "letter", "super_number", "zodiac"):
+            va, vb = getattr(da, f), getattr(db, f)
+            if va != vb:
+                diffs.append("{}.{}: first read {!r}, second read {!r}".format(key, f, va, vb))
+    return diffs

@@ -1,0 +1,171 @@
+# =====================================================================
+#  Sri Lanka Daily Lottery Results Sheet - configuration
+#  Edit this file to change the sheet code, output folder, fonts, etc.
+# =====================================================================
+
+# Code printed in the box at the top-right of the sheet (agent code).
+sheet_code: "SK"
+
+# Where PDFs are written.
+output_dir: "out"
+
+# Draws are held in the evening (Sri Lanka time). When the app runs it
+# checks that the site is actually showing THIS date before it prints.
+timezone: "Asia/Colombo"
+
+# If the websites have not published the day's results yet, keep retrying.
+retry:
+  attempts: 60          # 60 x 2 minutes = keeps trying for 2 hours
+  wait_seconds: 120
+
+# Print layout (millimetres unless noted).
+layout:
+  page: A4
+  margin_top_mm: 12
+  margin_side_mm: 14
+  col_name_pct: 22.5      # left column  (Sinhala name + draw no)
+  col_numbers_pct: 62.0   # middle column (winning numbers)
+  col_extra_pct: 15.5     # right column (letter / super no / zodiac)
+  font_family: "Nirmala UI"     # Windows font with full Sinhala support
+  name_pt: 12
+  drawno_pt: 9
+  number_pt: 21
+  bonus_pt: 9
+  extra_pt: 24
+  zodiac_name_pt: 11
+  zodiac_icon_mm: 9
+  table_height_mm: 252      # stretches the 16 rows to fill an A4 page
+  show_zodiac_icon: true
+  show_header_date: false   # set true to print the draw date above the table
+  show_footer: false        # set true to print the date + generation time at the bottom
+
+# ---------------------------------------------------------------------
+# The 16 rows of the sheet, in printing order.
+#
+#   source  : NLB or DLB
+#   match   : the lottery name as it appears on that website
+#   name_si : Sinhala name printed in the left column
+#   pad     : zero-pad main numbers to this width (1 = no padding)
+#   expect  : validation rules - the sheet will NOT print if these fail
+#             tiers        : list of how many numbers in each row
+#             letter       : true/false - an English letter is expected
+#             zodiac       : true/false - a zodiac sign is expected
+#             super_number : true/false - an extra highlighted number
+#             bonus        : how many small digits underneath (0 = none,
+#                            "optional:N" = only on some days)
+#   right   : order of the right-hand column -> "letter super" or "super letter"
+# ---------------------------------------------------------------------
+lotteries:
+  - key: mahajana_sampatha
+    source: NLB
+    match: "Mahajana Sampatha"
+    name_si: "මහජන සම්පත"
+    pad: 1
+    expect: { tiers: [6], letter: true, bonus: 0 }
+
+  - key: govisetha
+    source: NLB
+    match: "Govisetha"
+    name_si: "ගොවි සෙත"
+    pad: 2
+    expect: { tiers: [4], letter: true, bonus: 0 }
+
+  - key: mega_power
+    source: NLB
+    match: "Mega Power"
+    name_si: "මෙගා පවර්"
+    pad: 2
+    right: "letter super"
+    expect: { tiers: [4], letter: true, super_number: true, bonus: 0 }
+
+  - key: dhana_nidhanaya
+    source: NLB
+    match: "Dhana Nidhanaya"
+    name_si: "ධන නිධානය"
+    pad: 2
+    expect: { tiers: [4], letter: true, bonus: "optional:4" }
+
+  - key: handahana
+    source: NLB
+    match: "Handahana"
+    name_si: "හඳහන"
+    pad: 2
+    expect: { tiers: [4], zodiac: true, bonus: 0 }
+
+  - key: nlb_jaya
+    source: NLB
+    match: "NLB Jaya"
+    name_si: "ජය"
+    pad: 1
+    expect: { tiers: [4], letter: true, bonus: "optional:4" }
+
+  - key: ada_sampatha
+    source: NLB
+    match: "Ada Sampatha"
+    name_si: "අද සම්පත"
+    pad: 1
+    expect: { tiers: [2, 3, 4], letter: true, bonus: 0 }
+
+  - key: suba_dawasak
+    source: NLB
+    match: "Suba-dawasak"
+    name_si: "සුභ දවසක්"
+    pad: 2
+    expect: { tiers: [3], zodiac: true, bonus: "optional:4" }
+
+  - key: shanida
+    source: DLB
+    match: "Shanida"
+    name_si: "ශනිදා"
+    pad: 2
+    expect: { tiers: [4], letter: true, bonus: "optional:5" }
+
+  - key: lagna_wasana
+    source: DLB
+    match: "Lagna Wasana"
+    name_si: "ලග්න"
+    pad: 2
+    expect: { tiers: [4], zodiac: true, bonus: 0 }
+
+  - key: supiri_dhana_sampatha
+    source: DLB
+    match: "Supiri Dhana Sampatha"
+    name_si: "ධන සම්පත"
+    pad: 1
+    expect: { tiers: [6], letter: true, bonus: 0 }
+
+  - key: super_ball
+    source: DLB
+    match: "Super Ball"
+    name_si: "සුපර් බෝල්"
+    pad: 2
+    expect: { tiers: [4], letter: true, bonus: "optional:5" }
+
+  - key: kapruka
+    source: DLB
+    match: "Kapruka"
+    name_si: "කෝටිපති කප්රුක"
+    pad: 2
+    right: "super letter"
+    expect: { tiers: [4], letter: true, super_number: true, bonus: 0 }
+
+  - key: ada_kotipathi
+    source: DLB
+    match: "Ada Kotipathi"
+    name_si: "අද කෝටිපති"
+    pad: 2
+    expect: { tiers: [4], letter: true, bonus: 0 }
+
+  - key: sasiri
+    source: DLB
+    match: "Sasiri"
+    name_si: "සසිරි"
+    pad: 2
+    expect: { tiers: [3], letter: false, bonus: 0 }
+
+  - key: jaya_sampatha
+    source: DLB
+    match: "Jaya Sampatha"
+    name_si: "ජය සම්පත"
+    pad: 1
+    expect: { tiers: [2, 3, 4], letter: true, bonus: 0 }

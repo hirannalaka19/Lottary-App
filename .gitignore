@@ -1,0 +1,34 @@
+# NOTE: git does not understand comments at the end of a pattern line,
+# so every comment here sits on its own line.
+
+# ---- generated every run -------------------------------------------
+# the PDFs and HTML sheets
+out/*
+# one log per day
+logs/*
+# results collected on this machine
+data/archive/*
+# values typed in by hand
+data/overrides/*
+# keep the folders themselves in the repository
+!.gitkeep
+!**/.gitkeep
+
+# ---- rebuilt by setup.bat ------------------------------------------
+# The zodiac pictures are cut out of NLB's own sprite at setup time,
+# so they are not stored here.
+assets/zodiac/*.png
+
+# ---- python ---------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ---- editors / OS ---------------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

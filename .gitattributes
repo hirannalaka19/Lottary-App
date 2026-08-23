@@ -1,0 +1,14 @@
+# Keep line endings sane across machines.
+* text=auto eol=lf
+
+# Windows needs CRLF in these or they misbehave when double-clicked.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Saved copies of the two websites - never touch these, the parser tests
+# compare against them byte for byte.
+tests/fixtures/*.html -text
+
+*.png binary
+*.pdf binary

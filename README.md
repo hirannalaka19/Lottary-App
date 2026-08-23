@@ -1,0 +1,206 @@
+# Daily Lottery Results Sheet — NLB + DLB
+
+Collects every day's Sri Lanka lottery results from **nlb.lk** and **dlb.lk**,
+combines them into one page and writes a print-ready A4 PDF in the same layout
+as the sheet you already use.
+
+```
+out\lottery-results-2026-08-23.pdf     <-- print this
+out\lottery-results-2026-08-23.html    <-- the same sheet, to check on screen
+```
+
+---
+
+## Getting started
+
+1. Double-click **`setup.bat`** — once only. It installs what is needed and
+   checks that a browser is available to make the PDF.
+2. Double-click **`run.bat`** — builds today's sheet and opens the PDF.
+3. To have it happen on its own every evening, right-click
+   **`install_schedule.ps1`** and choose **Run with PowerShell**.
+   It creates a Windows task that runs at **21:30** and keeps retrying until
+   both websites have published, then writes the PDF into `out\`.
+
+Requires Python 3.10 or newer, and Microsoft Edge or Google Chrome
+(both are normally already on Windows).
+
+---
+
+## What goes on the sheet
+
+Sixteen rows, in this order — eight from NLB, then eight from DLB:
+
+| # | Sinhala | Lottery | Site |
+|---|---------|---------|------|
+| 1 | මහජන සම්පත | Mahajana Sampatha | NLB |
+| 2 | ගොවි සෙත | Govisetha | NLB |
+| 3 | මෙගා පවර් | Mega Power | NLB |
+| 4 | ධන නිධානය | Dhana Nidhanaya | NLB |
+| 5 | හඳහන | Handahana | NLB |
+| 6 | ජය | NLB Jaya | NLB |
+| 7 | අද සම්පත | Ada Sampatha | NLB |
+| 8 | සුභ දවසක් | Suba-dawasak | NLB |
+| 9 | ශනිදා | Shanida | DLB |
+| 10 | ලග්න | Lagna Wasana | DLB |
+| 11 | ධන සම්පත | Supiri Dhana Sampatha | DLB |
+| 12 | සුපර් බෝල් | Super Ball | DLB |
+| 13 | කෝටිපති කප්රුක | Kapruka | DLB |
+| 14 | අද කෝටිපති | Ada Kotipathi | DLB |
+| 15 | සසිරි | Sasiri | DLB |
+| 16 | ජය සම්පත | Jaya Sampatha | DLB |
+
+Each row carries the Sinhala name and draw number on the left, the winning
+numbers in the middle, and on the right the English letter, the extra number
+(Mega Power, Kapruka) or the zodiac sign with its picture (Handahana,
+Suba-dawasak, Lagna Wasana).
+
+**The small digits** printed under the numbers are the extra draws:
+
+* NLB — *Sunday Bonus* (Dhana Nidhanaya, NLB Jaya) and *Promotional Draw*
+  (Suba-dawasak). These are written on the page as text.
+* DLB — the *Super Cash* / *Lucky Chance* special number for Super Ball and
+  Shanida. DLB publishes these **only inside a picture**, so the app reads the
+  picture. See *How the special numbers are handled* below.
+
+---
+
+## The accuracy checks
+
+Nothing is printed unless every check passes. If any check fails you get a
+plain-English message and **no PDF**, so a wrong sheet cannot reach the printer.
+
+1. **Both websites are read twice**, in separate sessions, and the two reads
+   must agree exactly. This catches a half-loaded or mid-update page.
+2. **The date must match.** If a site is still showing yesterday, the app says
+   the results are not published yet rather than printing the old ones.
+3. **The shape of every row is checked** against what that lottery always
+   produces — how many numbers, whether there is a letter, an extra number, a
+   zodiac sign, and how many bonus digits.
+4. **Ball draws cannot repeat a number**, and every number must be one or two
+   digits.
+5. **The draw number must move on by one each day.** Today's number is compared
+   with the last sheet stored in `data\archive\`. If a site is stale, or a
+   number is misread, this catches it.
+6. **An unreadable special number blocks the sheet** instead of leaving a gap.
+7. **Zodiac signs are never guessed.** DLB names the sign only in a picture file
+   name; if that name is not recognised the app stops and tells you the exact
+   file name to add.
+
+Everything the app read is also written to `data\archive\<date>.json`, and every
+run is logged in `logs\`.
+
+---
+
+## How the special numbers are handled
+
+Super Ball and Shanida publish their five-digit special number as a graphic.
+The app reads it offline (no internet service involved) and only accepts it if:
+
+* the digits read the same at two different image sizes,
+* every digit is recognised with at least 90% confidence,
+* there are exactly five of them, **and**
+* the draw number and date printed on the graphic itself match the draw being
+  built.
+
+That last point is the important one: the graphic says *"2026.08.23 / 3262"*, so
+the app can prove it is looking at the right day's picture.
+
+If any of that fails, the sheet is not printed and you are told to type the
+number in:
+
+```
+run.bat fix super_ball bonus 89512
+run.bat
+```
+
+---
+
+## Everyday commands
+
+```
+run.bat                            build today's sheet and open it
+run.bat --date 2026-08-22          build a particular day
+run.bat --wait                     keep retrying until the results are up
+run.bat show                       show the numbers on screen, print nothing
+run.bat reprint 2026-08-22         rebuild a PDF from what was already collected
+run.bat fix <lottery> <field> <value>
+run.bat --force                    print despite a failed check (check it yourself!)
+run.bat -v                         show full detail when something goes wrong
+```
+
+`fix` accepts these fields: `letter`, `super_number`, `zodiac`, `draw_no`,
+`bonus`, `tiers`. Corrections are kept in `data\overrides\<date>.json` and
+always win over what was scraped.
+
+---
+
+## Changing the sheet
+
+Everything adjustable lives in **`config.yaml`**:
+
+* `sheet_code` — the code in the box at the top right (currently `SK`)
+* `output_dir` — where PDFs are written
+* `layout` — column widths, type sizes, table height, zodiac icon size,
+  and whether to show the date heading or the footer
+* `lotteries` — the sixteen rows: their Sinhala names, the order they print in,
+  zero-padding, and the checks applied to each
+
+To move a row, move its block in the `lotteries` list. To change a Sinhala
+name, edit `name_si`. To stop checking a lottery that is no longer drawn every
+day, add `optional: true` to it.
+
+---
+
+## If something breaks
+
+| What you see | What it means |
+|---|---|
+| *"is showing results for … not …"* | The draw is not published yet. Use `run.bat --wait`. |
+| *"draw number is the same as …"* | The website has not refreshed. Try again later. |
+| *"special number could not be read"* | Type it in with `run.bat fix …`. |
+| *"Unrecognised zodiac sign 'x.png'"* | DLB used a new picture name; add it to `_ALIASES` in `lotto\zodiac.py`. |
+| *"was not found on the … website"* | The site renamed a lottery; update its `match` in `config.yaml`. |
+| *"No Microsoft Edge or Google Chrome"* | Install one, or set `LOTTO_BROWSER` to the browser's .exe. |
+
+To check the app still understands both sites after a redesign:
+
+```
+python tests\test_parsers.py
+```
+
+That runs against saved copies of both pages in `tests\fixtures\` and reports
+exactly what moved.
+
+---
+
+## How it is put together
+
+```
+config.yaml              the sixteen rows, the layout, the sheet code
+run.bat / setup.bat      what you double-click
+install_schedule.ps1     sets up the daily Windows task
+lotto\
+  fetcher.py             downloads both sites (clears the nlb.lk bot check)
+  nlb.py, dlb.py         read the results out of each page
+  soup.py                picks an HTML parser that can cope with dlb.lk
+  zodiac.py              the twelve signs and their Sinhala names
+  special.py             reads the DLB special-number graphic
+  assets.py              cuts the zodiac pictures out of the NLB sprite
+  build.py               puts the day together and verifies it
+  validate.py            every check listed above
+  render.py              lays out the sheet
+  pdf.py                 turns it into a PDF using Edge or Chrome
+  store.py               archive and manual corrections
+  cli.py                 the commands
+tests\                   offline checks against saved pages
+data\archive\            every sheet collected, as JSON
+data\overrides\          values you typed in by hand
+out\                     the PDFs
+logs\                    one log per day
+```
+
+**Why a browser makes the PDF.** Sinhala needs proper text shaping — vowel
+signs are stored after their consonant but printed before it. Ordinary Python
+PDF libraries do not do this and would print the letters in the wrong order.
+Edge and Chrome shape the text correctly, so the sheet is laid out as HTML and
+printed through the browser already on the machine.

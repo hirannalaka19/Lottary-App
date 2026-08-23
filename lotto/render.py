@@ -1,0 +1,292 @@
+"""Build the printable HTML for a day's sheet.
+
+The HTML is deliberately self-contained (fonts come from Windows, the zodiac
+icons are inlined as data URIs) so the file can be opened, checked and printed
+on its own, and so the PDF step is a straight conversion with nothing to fetch.
+"""
+from __future__ import annotations
+
+import html
+from datetime import date
+
+from . import assets, zodiac
+from .config import Config
+from .models import Draw, Sheet
+
+SI_MONTHS = [
+    "ජනවාරි", "පෙබරවාරි", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි",
+    "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්",
+]
+
+
+def _esc(text) -> str:
+    return html.escape(str(text if text is not None else ""))
+
+
+def _numbers_cell(draw: Draw) -> str:
+    """Middle column: the winning numbers, plus any small bonus digits."""
+    tiers = []
+    for tier in draw.tiers:
+        tiers.append(
+            "".join('<span class="n">{}</span>'.format(_esc(n)) for n in tier)
+        )
+    body = '<span class="sep">/</span>'.join(tiers)
+
+    out = '<div class="tier">{}</div>'.format(body)
+    if draw.bonus:
+        digits = "".join('<span class="b">{}</span>'.format(_esc(d)) for d in draw.bonus)
+        out += '<div class="bonus">{}</div>'.format(digits)
+    return out
+
+
+def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
+    """Right column: the letter, the extra number, or the zodiac sign."""
+    if draw.zodiac:
+        name = _esc(zodiac.sinhala(draw.zodiac))
+        block = '<div class="zname">{}</div>'.format(name)
+        if cfg.lay("show_zodiac_icon", True):
+            uri = assets.icon_data_uri(draw.zodiac)
+            if uri:
+                block += '<img class="zicon" src="{}" alt="{}">'.format(uri, _esc(draw.zodiac))
+        return block
+
+    parts = []
+    letter = '<span class="letter">{}</span>'.format(_esc(draw.letter)) if draw.letter else ""
+    extra = (
+        '<span class="supernum">{}</span>'.format(_esc(draw.super_number))
+        if draw.super_number
+        else ""
+    )
+    order = (spec.get("right") or "letter super").split()
+    for token in order:
+        if token == "letter" and letter:
+            parts.append(letter)
+        elif token == "super" and extra:
+            parts.append(extra)
+    # anything the order did not mention still gets printed
+    if letter and letter not in parts:
+        parts.insert(0, letter)
+    if extra and extra not in parts:
+        parts.append(extra)
+    return "".join(parts)
+
+
+def _sinhala_date(day: date) -> str:
+    return "{} {} {}".format(day.day, SI_MONTHS[day.month - 1], day.year)
+
+
+def _css(cfg: Config) -> str:
+    lay = cfg.layout
+    return """
+@page {{
+    size: {page};
+    margin: {mt}mm {ms}mm {mt}mm {ms}mm;
+}}
+* {{ box-sizing: border-box; }}
+html, body {{
+    margin: 0;
+    padding: 0;
+    font-family: "{font}", "Iskoola Pota", "Noto Sans Sinhala", sans-serif;
+    color: #000;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}}
+
+/* ---- header ------------------------------------------------------- */
+.head {{
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 3mm;
+    min-height: 12mm;
+}}
+.head .day {{
+    font-size: 12pt;
+    font-weight: 700;
+    line-height: 1.25;
+}}
+.head .day .sub {{ font-size: 9pt; font-weight: 400; }}
+.code {{
+    border: 1.6pt solid #000;
+    border-radius: 1.5mm;
+    padding: 1.2mm 4mm;
+    font-size: 19pt;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    white-space: nowrap;
+}}
+
+/* ---- the results table -------------------------------------------- */
+table.results {{
+    width: 100%;
+    height: {table_h}mm;      /* stretch the rows so the sheet fills the page */
+    border-collapse: collapse;
+    table-layout: fixed;
+}}
+table.results td {{
+    border: 1.1pt solid #000;
+    padding: 1mm 1.5mm;
+    vertical-align: middle;
+    text-align: center;
+    overflow: hidden;
+}}
+td.name  {{ width: {w_name}%;  }}
+td.nums  {{ width: {w_nums}%;  }}
+td.extra {{ width: {w_extra}%; }}
+
+td.name .si {{
+    font-size: {name_pt}pt;
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: keep-all;
+}}
+td.name .no {{
+    font-size: {drawno_pt}pt;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 0.4mm;
+}}
+
+td.nums .tier {{
+    font-size: {number_pt}pt;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+}}
+td.nums .n {{ display: inline-block; margin: 0 0.30em; }}
+td.nums .sep {{ display: inline-block; margin: 0 0.16em; font-weight: 700; }}
+td.nums .bonus {{
+    font-size: {bonus_pt}pt;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 0.6mm;
+    white-space: nowrap;
+}}
+td.nums .b {{ display: inline-block; margin: 0 0.34em; }}
+
+td.extra .letter {{
+    font-size: {extra_pt}pt;
+    font-weight: 700;
+    line-height: 1.1;
+}}
+td.extra .supernum {{
+    font-size: {extra_pt}pt;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0 0.22em;
+}}
+td.extra .zname {{
+    font-size: {zname_pt}pt;
+    font-weight: 700;
+    line-height: 1.25;
+}}
+td.extra .zicon {{
+    display: block;
+    margin: 0.6mm auto 0;
+    height: {zicon}mm;
+    width: auto;
+    max-width: 92%;
+    object-fit: contain;
+}}
+
+/* ---- footer ------------------------------------------------------- */
+.foot {{
+    margin-top: 2.5mm;
+    font-size: 7pt;
+    color: #444;
+    display: {foot};
+    justify-content: space-between;
+}}
+.warn {{
+    margin-top: 2mm;
+    font-size: 7.5pt;
+    color: #7a0000;
+}}
+""".format(
+        page=lay.get("page", "A4"),
+        mt=lay.get("margin_top_mm", 12),
+        ms=lay.get("margin_side_mm", 14),
+        font=lay.get("font_family", "Nirmala UI"),
+        w_name=lay.get("col_name_pct", 22.5),
+        w_nums=lay.get("col_numbers_pct", 62.0),
+        w_extra=lay.get("col_extra_pct", 15.5),
+        name_pt=lay.get("name_pt", 12),
+        drawno_pt=lay.get("drawno_pt", 9),
+        number_pt=lay.get("number_pt", 21),
+        bonus_pt=lay.get("bonus_pt", 9),
+        extra_pt=lay.get("extra_pt", 24),
+        zname_pt=lay.get("zodiac_name_pt", 11),
+        zicon=lay.get("zodiac_icon_mm", 7),
+        table_h=lay.get("table_height_mm", 252),
+        foot="flex" if lay.get("show_footer", False) else "none",
+    )
+
+
+def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
+    """Return the complete HTML document for the sheet."""
+    specs = {s["key"]: s for s in cfg.lotteries}
+
+    rows = []
+    for draw in sheet.draws:
+        spec = specs.get(draw.key, {})
+        rows.append(
+            "<tr>"
+            '<td class="name"><div class="si">{si}</div><div class="no">{no}</div></td>'
+            '<td class="nums">{nums}</td>'
+            '<td class="extra">{extra}</td>'
+            "</tr>".format(
+                si=_esc(draw.name_si),
+                no=_esc(draw.draw_no),
+                nums=_numbers_cell(draw),
+                extra=_extra_cell(draw, spec, cfg),
+            )
+        )
+
+    if cfg.lay("show_header_date", False):
+        day_block = (
+            '<div class="day">{}<div class="sub">{}</div></div>'.format(
+                _esc(_sinhala_date(sheet.draw_date)),
+                _esc(sheet.draw_date.strftime("%Y-%b-%d %A")),
+            )
+        )
+    else:
+        day_block = "<div></div>"
+
+    warn_block = ""
+    if warnings:
+        items = "".join("<div>! {}</div>".format(_esc(w)) for w in warnings)
+        warn_block = '<div class="warn">{}</div>'.format(items)
+
+    return """<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<title>Lottery results {day}</title>
+<style>{css}</style>
+</head>
+<body>
+<div class="head">
+  {day_block}
+  <div class="code">{code}</div>
+</div>
+<table class="results">
+{rows}
+</table>
+<div class="foot">
+  <span>{day}</span>
+  <span>Generated {gen}</span>
+</div>
+{warn}
+</body>
+</html>
+""".format(
+        css=_css(cfg),
+        day=sheet.draw_date.isoformat(),
+        day_block=day_block,
+        code=_esc(sheet.sheet_code),
+        rows="\n".join(rows),
+        gen=_esc(sheet.generated_at),
+        warn=warn_block,
+    )
