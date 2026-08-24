@@ -23,7 +23,48 @@ def _esc(text) -> str:
     return html.escape(str(text if text is not None else ""))
 
 
-def _numbers_cell(draw: Draw) -> str:
+# Rough widths, in em, of the bold digits used for the winning numbers.
+# Only used to work out how much space a row can spare, so approximate
+# values are fine - the fit is checked with a safety margin below.
+_DIGIT_EM = 0.60
+_SEP_EM = 0.64          # the "/" plus the small margins either side of it
+
+
+def _gap_for(draw: Draw, cfg: Config) -> float:
+    """How much space to put either side of each number, in em.
+
+    Rows with four numbers have room to spare, so they get the full spacing
+    asked for in config.yaml.  The tiered rows (Ada Sampatha, Jaya Sampatha)
+    print eleven digits and two separators on one line, so they get whatever
+    is left once the digits are accounted for.  Without this the long rows
+    would run past the edge of the column.
+    """
+    lay = cfg.layout
+    want = float(lay.get("number_gap_em", 0.70))
+    least = float(lay.get("number_gap_min_em", 0.16))
+
+    items = sum(len(tier) for tier in draw.tiers)
+    if not items:
+        return want
+
+    # Width of the middle column, in em of the number font size.
+    page_w = 210.0 if str(lay.get("page", "A4")).upper() == "A4" else 216.0
+    usable_mm = page_w - 2 * float(lay.get("margin_side_mm", 14))
+    column_mm = usable_mm * float(lay.get("col_numbers_pct", 62.0)) / 100.0
+    column_mm -= 3.0                                   # the cell's own padding
+    em_mm = float(lay.get("number_pt", 21)) * 25.4 / 72.0
+    available = (column_mm / em_mm) * 0.97             # leave a little slack
+
+    digits = sum(len(n) for tier in draw.tiers for n in tier)
+    separators = max(0, len(draw.tiers) - 1)
+    fixed = digits * _DIGIT_EM + separators * _SEP_EM
+
+    spare = available - fixed
+    fits = spare / (2 * items)
+    return round(max(least, min(want, fits)), 3)
+
+
+def _numbers_cell(draw: Draw, cfg: Config) -> str:
     """Middle column: the winning numbers, plus any small bonus digits."""
     tiers = []
     for tier in draw.tiers:
@@ -32,7 +73,8 @@ def _numbers_cell(draw: Draw) -> str:
         )
     body = '<span class="sep">/</span>'.join(tiers)
 
-    out = '<div class="tier">{}</div>'.format(body)
+    gap = _gap_for(draw, cfg)
+    out = '<div class="tier" style="--gap:{}em">{}</div>'.format(gap, body)
     if draw.bonus:
         digits = "".join('<span class="b">{}</span>'.format(_esc(d)) for d in draw.bonus)
         out += '<div class="bonus">{}</div>'.format(digits)
@@ -155,7 +197,7 @@ td.nums .tier {{
     line-height: 1.15;
     white-space: nowrap;
 }}
-td.nums .n {{ display: inline-block; margin: 0 0.30em; }}
+td.nums .n {{ display: inline-block; margin: 0 var(--gap, 0.30em); }}
 td.nums .sep {{ display: inline-block; margin: 0 0.16em; font-weight: 700; }}
 td.nums .bonus {{
     font-size: {bonus_pt}pt;
@@ -164,7 +206,7 @@ td.nums .bonus {{
     margin-top: 0.6mm;
     white-space: nowrap;
 }}
-td.nums .b {{ display: inline-block; margin: 0 0.34em; }}
+td.nums .b {{ display: inline-block; margin: 0 {bonus_gap}em; }}
 
 td.extra .letter {{
     font-size: {extra_pt}pt;
@@ -219,6 +261,7 @@ td.extra .zicon {{
         extra_pt=lay.get("extra_pt", 24),
         zname_pt=lay.get("zodiac_name_pt", 11),
         zicon=lay.get("zodiac_icon_mm", 7),
+        bonus_gap=lay.get("bonus_gap_em", 0.55),
         table_h=lay.get("table_height_mm", 252),
         foot="flex" if lay.get("show_footer", False) else "none",
     )
@@ -239,7 +282,7 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
             "</tr>".format(
                 si=_esc(draw.name_si),
                 no=_esc(draw.draw_no),
-                nums=_numbers_cell(draw),
+                nums=_numbers_cell(draw, cfg),
                 extra=_extra_cell(draw, spec, cfg),
             )
         )

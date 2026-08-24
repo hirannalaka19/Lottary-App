@@ -30,7 +30,10 @@ layout:
   name_pt: 12
   drawno_pt: 9
   number_pt: 21
+  number_gap_em: 0.70       # space either side of each number - raise for wider gaps
+  number_gap_min_em: 0.16   # long rows (Ada Sampatha, Jaya Sampatha) squeeze to this
   bonus_pt: 9
+  bonus_gap_em: 0.55        # space either side of the small bonus digits
   extra_pt: 24
   zodiac_name_pt: 11
   zodiac_icon_mm: 9
