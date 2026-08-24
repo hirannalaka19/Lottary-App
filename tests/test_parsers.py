@@ -294,6 +294,56 @@ def test_sinhala_date_header() -> None:
     )
 
 
+def test_sheet_stays_on_one_page() -> None:
+    """The table plus the date blocks must fit one page.
+
+    A block that turns out taller than the table height allows for does not
+    simply overflow - it splits at the page break, leaving the Sinhala line on
+    the sheet and pushing the small date and the code box onto a second page.
+    """
+    from lotto import render
+
+    cfg = load()
+    lay = cfg.layout
+    page = render._PAGE_HEIGHT_MM[str(lay.get("page", "A4")).upper()]
+    printable = page - 2 * float(lay.get("margin_top_mm", 12))
+
+    block = render._date_block_mm(cfg)
+    table = render._table_height_mm(cfg)
+
+    used = table
+    if lay.get("show_header_date", True):
+        used += block
+    if lay.get("show_footer_date", True):
+        used += block
+
+    if used > printable:
+        failures.append(
+            "layout: the sheet needs {:.1f}mm but only {:.1f}mm prints on one page "
+            "(table {:.1f}mm + {:.1f}mm per date block)".format(
+                used, printable, table, block
+            )
+        )
+
+    # The same must hold for the largest type sizes anyone is likely to set.
+    import copy
+
+    for pt in (16, 18, 20, 24):
+        bigger = copy.deepcopy(cfg)
+        bigger.layout["header_date_pt"] = pt
+        b = render._date_block_mm(bigger)
+        t = render._table_height_mm(bigger)
+        if t + 2 * b > printable + 0.01:
+            failures.append(
+                "layout: at header_date_pt {} the sheet needs {:.1f}mm of "
+                "{:.1f}mm".format(pt, t + 2 * b, printable)
+            )
+        if t < 120:
+            failures.append(
+                "layout: at header_date_pt {} the table shrinks to {:.1f}mm".format(pt, t)
+            )
+
+
 def main() -> int:
     tests = [
         test_nlb,
@@ -304,6 +354,7 @@ def main() -> int:
         test_special_number_reading,
         test_spacing_never_overflows,
         test_sinhala_date_header,
+        test_sheet_stays_on_one_page,
     ]
     for t in tests:
         try:

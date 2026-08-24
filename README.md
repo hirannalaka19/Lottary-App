@@ -49,9 +49,15 @@ Sixteen rows, in this order — eight from NLB, then eight from DLB:
 | 15 | සසිරි | Sasiri | DLB |
 | 16 | ජය සම්පත | Jaya Sampatha | DLB |
 
-Above the table the draw date is printed in Sinhala with the day name, e.g.
-**2026 අගෝස්තු 24 සඳුදා**, so it is obvious at a glance which day's results
-the sheet is. The sheet code (`SK`) sits to its right.
+The draw date is printed in Sinhala with the day name, e.g.
+**2026 අගෝස්තු 24 සඳුදා**, both above and below the table, with the sheet
+code (`SK`) beside each. Having it at the foot as well means the day is still
+identifiable if the sheet is cut or folded.
+
+The rows are stretched to fill whatever height is left once those two blocks
+are placed, so the sheet is always exactly one page. Leave `table_height_mm`
+out of `config.yaml` and it is worked out automatically; set it and it is
+capped at what fits.
 
 Each row carries the Sinhala name and draw number on the left, the winning
 numbers in the middle, and on the right the English letter, the extra number
@@ -156,8 +162,10 @@ Everything adjustable lives in **`config.yaml`**:
   number spacing, and the date heading. To reword the heading, edit
   `header_date_format`; it accepts `{year} {month} {day} {weekday}`, plus
   `{day2}` and `{month2}` for zero-padded numbers. Set
-  `show_header_date: false` to leave it off, or `show_header_date_iso: false`
-  to drop the small `2026-08-24` underneath
+  `show_header_date: false` to leave the top one off,
+  `show_footer_date: false` for the bottom one, `footer_show_code: false` to
+  drop the repeated code box, or `show_header_date_iso: false` to drop the
+  small `2026-08-24` under both
 * `lotteries` — the sixteen rows: their Sinhala names, the order they print in,
   zero-padding, and the checks applied to each
 

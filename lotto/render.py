@@ -186,6 +186,77 @@ def _sinhala_date(day: date, cfg: Config | None = None) -> str:
     )
 
 
+_PAGE_HEIGHT_MM = {"A4": 297.0, "LETTER": 279.4, "LEGAL": 355.6}
+
+_PT_MM = 25.4 / 72.0
+_HEAD_MIN_MM = 10.0        # matches min-height on .head in the stylesheet
+_HEAD_MARGIN_MM = 3.0      # the gap between the block and the table
+
+
+def _date_block_mm(cfg: Config) -> float:
+    """How much vertical space one date block actually takes.
+
+    Worked out from the type sizes rather than fixed, because a block that
+    turns out taller than reserved gets split across the page break - the
+    Sinhala line stays put and the small date and code box slide onto a
+    second sheet.
+    """
+    lay = cfg.layout
+    height = float(lay.get("header_date_pt", 16)) * 1.3 * _PT_MM
+    if lay.get("show_header_date_iso", True):
+        height += float(lay.get("header_date_sub_pt", 8.5)) * 1.25 * _PT_MM + 0.3
+    return max(height, _HEAD_MIN_MM) + _HEAD_MARGIN_MM
+
+
+def _date_block(sheet: Sheet, cfg: Config, *, where: str) -> str:
+    """The centred Sinhala date, with the sheet code on its right."""
+    sub = ""
+    if cfg.lay("show_header_date_iso", True):
+        sub = '<div class="sub">{}</div>'.format(_esc(sheet.draw_date.strftime("%Y-%m-%d")))
+    day = '<div class="day">{}{}</div>'.format(
+        _esc(_sinhala_date(sheet.draw_date, cfg)), sub
+    )
+
+    show_code = True
+    if where == "below":
+        show_code = bool(cfg.lay("footer_show_code", True))
+    code = (
+        '<div class="code">{}</div>'.format(_esc(sheet.sheet_code)) if show_code else ""
+    )
+    return (
+        '<div class="head {}">'
+        '<div class="side"></div>{}'
+        '<div class="side right">{}</div>'
+        "</div>"
+    ).format(where, day, code)
+
+
+def _table_height_mm(cfg: Config) -> float:
+    """How tall to make the table so the sheet is exactly one page.
+
+    The rows are stretched to fill whatever is left after the date blocks, so
+    adding one below the table cannot push the sheet onto a second page.  A
+    table_height_mm set in config.yaml is honoured but never allowed to exceed
+    what actually fits.
+    """
+    lay = cfg.layout
+    page = _PAGE_HEIGHT_MM.get(str(lay.get("page", "A4")).upper(), 297.0)
+    printable = page - 2 * float(lay.get("margin_top_mm", 12))
+
+    block = _date_block_mm(cfg)
+    used = 0.0
+    if lay.get("show_header_date", True):
+        used += block
+    if lay.get("show_footer_date", True):
+        used += block
+    if lay.get("show_footer", False):
+        used += 6.0
+
+    fits = printable - used - 3.0          # slack for rounding and borders
+    asked = lay.get("table_height_mm")
+    return round(min(float(asked), fits) if asked else fits, 1)
+
+
 def _css(cfg: Config) -> str:
     lay = cfg.layout
     return """
@@ -210,7 +281,11 @@ html, body {{
     align-items: center;
     justify-content: space-between;
     margin-bottom: 3mm;
-    min-height: 12mm;
+    min-height: 10mm;
+}}
+.head.below {{
+    margin-bottom: 0;
+    margin-top: 3mm;
 }}
 /* Equal side panels keep the date centred on the page while the code box
    stays hard against the right margin. */
@@ -349,7 +424,7 @@ td.extra .zicon {{
         bonus_gap=lay.get("bonus_gap_em", 0.55),
         header_pt=lay.get("header_date_pt", 15),
         header_sub_pt=lay.get("header_date_sub_pt", 8.5),
-        table_h=lay.get("table_height_mm", 252),
+        table_h=_table_height_mm(cfg),
         foot="flex" if lay.get("show_footer", False) else "none",
     )
 
@@ -374,17 +449,12 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
             )
         )
 
-    if cfg.lay("show_header_date", True):
-        sub = ""
-        if cfg.lay("show_header_date_iso", True):
-            sub = '<div class="sub">{}</div>'.format(
-                _esc(sheet.draw_date.strftime("%Y-%m-%d"))
-            )
-        day_block = '<div class="day">{}{}</div>'.format(
-            _esc(_sinhala_date(sheet.draw_date, cfg)), sub
-        )
-    else:
-        day_block = ""
+    top_block = (
+        _date_block(sheet, cfg, where="head") if cfg.lay("show_header_date", True) else ""
+    )
+    bottom_block = (
+        _date_block(sheet, cfg, where="below") if cfg.lay("show_footer_date", True) else ""
+    )
 
     warn_block = ""
     if warnings:
@@ -399,14 +469,11 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
 <style>{css}</style>
 </head>
 <body>
-<div class="head">
-  <div class="side"></div>
-  {day_block}
-  <div class="side right"><div class="code">{code}</div></div>
-</div>
+{top_block}
 <table class="results">
 {rows}
 </table>
+{bottom_block}
 <div class="foot">
   <span>{day}</span>
   <span>Generated {gen}</span>
@@ -417,8 +484,8 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
 """.format(
         css=_css(cfg),
         day=sheet.draw_date.isoformat(),
-        day_block=day_block,
-        code=_esc(sheet.sheet_code),
+        top_block=top_block,
+        bottom_block=bottom_block,
         rows="\n".join(rows),
         gen=_esc(sheet.generated_at),
         warn=warn_block,

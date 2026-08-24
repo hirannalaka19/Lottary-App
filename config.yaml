@@ -39,7 +39,8 @@ layout:
   extra_gap_min_em: 0.25    # squeezed to this when the letter is a wide M or W
   zodiac_name_pt: 11
   zodiac_icon_mm: 9
-  table_height_mm: 252      # stretches the 16 rows to fill an A4 page
+  # table_height_mm: 245    # normally left out - the rows are stretched to
+                            # fill whatever is left after the date blocks
   show_zodiac_icon: true
 
   # The draw date printed above the table, in Sinhala with the day name.
@@ -50,6 +51,10 @@ layout:
   # Rearrange the wording here. Available: {year} {month} {day} {weekday}
   # plus {day2} and {month2} for zero-padded numbers.
   header_date_format: "{year} {month} {day} {weekday}"
+
+  # The same date repeated underneath the table.
+  show_footer_date: true
+  footer_show_code: true        # repeat the SK box below as well
 
   show_footer: false        # set true to print the generation time at the bottom
 
