@@ -254,6 +254,46 @@ def test_spacing_never_overflows() -> None:
             )
 
 
+def test_sinhala_date_header() -> None:
+    """The date above the table must name the right day and month."""
+    from datetime import date as _date
+
+    from lotto import render
+
+    cfg = load()
+
+    # Checked against the calendar: 2026-08-23 is the Sunday the DLB site
+    # itself labelled "2026-Aug-23 Sunday".
+    weekdays = {
+        _date(2026, 8, 24): "සඳුදා",          # Monday
+        _date(2026, 8, 25): "අඟහරුවාදා",      # Tuesday
+        _date(2026, 8, 26): "බදාදා",          # Wednesday
+        _date(2026, 8, 27): "බ්‍රහස්පතින්දා",  # Thursday
+        _date(2026, 8, 28): "සිකුරාදා",       # Friday
+        _date(2026, 8, 29): "සෙනසුරාදා",      # Saturday
+        _date(2026, 8, 30): "ඉරිදා",          # Sunday
+    }
+    for day, name in weekdays.items():
+        check(
+            "header: weekday for {} ({})".format(day, day.strftime("%A")),
+            render.SI_WEEKDAYS[day.weekday()],
+            name,
+        )
+        text = render._sinhala_date(day, cfg)
+        if name not in text:
+            failures.append("header: {!r} does not contain {!r}".format(text, name))
+        if str(day.year) not in text or str(day.day) not in text:
+            failures.append("header: {!r} is missing the year or day number".format(text))
+
+    check("header: twelve month names", len(render.SI_MONTHS), 12)
+    check("header: seven day names", len(render.SI_WEEKDAYS), 7)
+    check(
+        "header: August is named correctly",
+        render.SI_MONTHS[7],
+        "අගෝස්තු",
+    )
+
+
 def main() -> int:
     tests = [
         test_nlb,
@@ -263,6 +303,7 @@ def main() -> int:
         test_validation_catches_bad_data,
         test_special_number_reading,
         test_spacing_never_overflows,
+        test_sinhala_date_header,
     ]
     for t in tests:
         try:

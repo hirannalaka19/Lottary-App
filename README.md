@@ -49,6 +49,10 @@ Sixteen rows, in this order — eight from NLB, then eight from DLB:
 | 15 | සසිරි | Sasiri | DLB |
 | 16 | ජය සම්පත | Jaya Sampatha | DLB |
 
+Above the table the draw date is printed in Sinhala with the day name, e.g.
+**2026 අගෝස්තු 24 සඳුදා**, so it is obvious at a glance which day's results
+the sheet is. The sheet code (`SK`) sits to its right.
+
 Each row carries the Sinhala name and draw number on the left, the winning
 numbers in the middle, and on the right the English letter, the extra number
 (Mega Power, Kapruka) or the zodiac sign with its picture (Handahana,
@@ -96,14 +100,22 @@ run is logged in `logs\`.
 Super Ball and Shanida publish their five-digit special number as a graphic.
 The app reads it offline (no internet service involved) and only accepts it if:
 
-* the digits read the same at two different image sizes,
-* every digit is recognised with at least 90% confidence,
-* there are exactly five of them, **and**
+* the picture is read at three sizes and at least two of them produce exactly
+  five digits,
+* every reading that produced five digits agrees with the others, **and**
 * the draw number and date printed on the graphic itself match the draw being
   built.
 
 That last point is the important one: the graphic says *"2026.08.23 / 3262"*, so
 the app can prove it is looking at the right day's picture.
+
+A reading with the wrong number of digits is thrown away rather than treated as
+an alternative answer. This matters: on 24 August the detector dropped the
+middle "0" out of **92095** whenever the picture was enlarged past about 1.5x,
+and reported 99.9% confidence on the wrong five-... four-digit answer, while the
+correct reading scored only 72%. Agreement between readings is therefore trusted
+ahead of the recogniser's own score — a reading all three sizes agree on is
+accepted at 60%, one only some sizes produced needs 90%.
 
 If any of that fails, the sheet is not printed and you are told to type the
 number in:
@@ -141,7 +153,11 @@ Everything adjustable lives in **`config.yaml`**:
 * `sheet_code` — the code in the box at the top right (currently `SK`)
 * `output_dir` — where PDFs are written
 * `layout` — column widths, type sizes, table height, zodiac icon size,
-  and whether to show the date heading or the footer
+  number spacing, and the date heading. To reword the heading, edit
+  `header_date_format`; it accepts `{year} {month} {day} {weekday}`, plus
+  `{day2}` and `{month2}` for zero-padded numbers. Set
+  `show_header_date: false` to leave it off, or `show_header_date_iso: false`
+  to drop the small `2026-08-24` underneath
 * `lotteries` — the sixteen rows: their Sinhala names, the order they print in,
   zero-padding, and the checks applied to each
 

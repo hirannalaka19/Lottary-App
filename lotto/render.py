@@ -18,6 +18,17 @@ SI_MONTHS = [
     "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්",
 ]
 
+# Indexed the way date.weekday() counts, i.e. Monday first.
+SI_WEEKDAYS = [
+    "සඳුදා",            # Monday
+    "අඟහරුවාදා",        # Tuesday
+    "බදාදා",            # Wednesday
+    "බ්‍රහස්පතින්දා",    # Thursday
+    "සිකුරාදා",         # Friday
+    "සෙනසුරාදා",        # Saturday
+    "ඉරිදා",            # Sunday
+]
+
 
 def _esc(text) -> str:
     return html.escape(str(text if text is not None else ""))
@@ -157,8 +168,22 @@ def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
     return spacer.join(parts)
 
 
-def _sinhala_date(day: date) -> str:
-    return "{} {} {}".format(day.day, SI_MONTHS[day.month - 1], day.year)
+def _sinhala_date(day: date, cfg: Config | None = None) -> str:
+    """The draw date written in Sinhala, e.g. '2026 අගෝස්තු 24 සඳුදා'.
+
+    The wording can be rearranged with header_date_format in config.yaml.
+    """
+    template = "{year} {month} {day} {weekday}"
+    if cfg is not None:
+        template = cfg.lay("header_date_format", template)
+    return template.format(
+        year=day.year,
+        month=SI_MONTHS[day.month - 1],
+        day=day.day,
+        weekday=SI_WEEKDAYS[day.weekday()],
+        day2="{:02d}".format(day.day),
+        month2="{:02d}".format(day.month),
+    )
 
 
 def _css(cfg: Config) -> str:
@@ -182,17 +207,30 @@ html, body {{
 /* ---- header ------------------------------------------------------- */
 .head {{
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     margin-bottom: 3mm;
     min-height: 12mm;
 }}
+/* Equal side panels keep the date centred on the page while the code box
+   stays hard against the right margin. */
+.head .side {{ flex: 1 1 0; display: flex; min-width: 0; }}
+.head .side.right {{ justify-content: flex-end; }}
 .head .day {{
-    font-size: 12pt;
+    flex: 0 1 auto;
+    text-align: center;
+    font-size: {header_pt}pt;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.3;
+    white-space: nowrap;
+    padding: 0 2mm;
 }}
-.head .day .sub {{ font-size: 9pt; font-weight: 400; }}
+.head .day .sub {{
+    font-size: {header_sub_pt}pt;
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    margin-top: 0.3mm;
+}}
 .code {{
     border: 1.6pt solid #000;
     border-radius: 1.5mm;
@@ -309,6 +347,8 @@ td.extra .zicon {{
         zname_pt=lay.get("zodiac_name_pt", 11),
         zicon=lay.get("zodiac_icon_mm", 7),
         bonus_gap=lay.get("bonus_gap_em", 0.55),
+        header_pt=lay.get("header_date_pt", 15),
+        header_sub_pt=lay.get("header_date_sub_pt", 8.5),
         table_h=lay.get("table_height_mm", 252),
         foot="flex" if lay.get("show_footer", False) else "none",
     )
@@ -334,15 +374,17 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
             )
         )
 
-    if cfg.lay("show_header_date", False):
-        day_block = (
-            '<div class="day">{}<div class="sub">{}</div></div>'.format(
-                _esc(_sinhala_date(sheet.draw_date)),
-                _esc(sheet.draw_date.strftime("%Y-%b-%d %A")),
+    if cfg.lay("show_header_date", True):
+        sub = ""
+        if cfg.lay("show_header_date_iso", True):
+            sub = '<div class="sub">{}</div>'.format(
+                _esc(sheet.draw_date.strftime("%Y-%m-%d"))
             )
+        day_block = '<div class="day">{}{}</div>'.format(
+            _esc(_sinhala_date(sheet.draw_date, cfg)), sub
         )
     else:
-        day_block = "<div></div>"
+        day_block = ""
 
     warn_block = ""
     if warnings:
@@ -358,8 +400,9 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
 </head>
 <body>
 <div class="head">
+  <div class="side"></div>
   {day_block}
-  <div class="code">{code}</div>
+  <div class="side right"><div class="code">{code}</div></div>
 </div>
 <table class="results">
 {rows}
