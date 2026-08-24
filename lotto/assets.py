@@ -19,8 +19,7 @@ from .fetcher import fetch_binary
 
 log = logging.getLogger(__name__)
 
-ROOT = Path(__file__).resolve().parent.parent
-ASSET_DIR = ROOT / "assets" / "zodiac"
+from .paths import ASSET_DIR
 SPRITE_URL = "https://www.nlb.lk/images/zodiacs.png"
 SPRITE_CACHE = ASSET_DIR / "_sprite.png"
 

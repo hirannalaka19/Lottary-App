@@ -1,0 +1,105 @@
+====================================================================
+ DAILY LOTTERY RESULTS SHEET  -  NLB + DLB
+ Standalone version. No Python needed on this computer.
+====================================================================
+
+WHAT THIS DOES
+--------------
+Every day it collects the results of all 16 lotteries from nlb.lk and
+dlb.lk, puts them on one A4 page in the usual layout, and saves it as a
+PDF you can print.
+
+The PDF appears in the "out" folder next to this program, named like
+
+    out\lottery-results-2026-08-24.pdf
+
+
+HOW TO USE IT
+-------------
+Double-click            LotteryResultsSheet.exe
+
+A black window opens, the sixteen results scroll past, and the PDF
+opens by itself. Press Enter to close the window.
+
+
+WHAT THIS COMPUTER NEEDS
+------------------------
+  * Microsoft Edge or Google Chrome.
+    This is NOT optional. The browser is what draws the Sinhala text
+    correctly and turns the page into a PDF. Edge comes with Windows
+    10 and 11, so this is almost always already met.
+
+  * An internet connection, to read the two websites.
+
+  * Python is NOT needed. It is built into this program.
+
+
+RUNNING IT AUTOMATICALLY EVERY DAY
+----------------------------------
+Right-click  install_schedule_exe.ps1  and choose "Run with PowerShell".
+
+That sets up a Windows task at 21:30 each evening. The draws happen in
+the evening, so the task keeps retrying until both websites have
+published, then writes the PDF. If the results turn up later or earlier
+where you are, open that file and change the time near the top.
+
+
+IF SOMETHING IS WRONG
+---------------------
+The program refuses to print a sheet it cannot fully verify, so you get
+a message instead of a wrong page. The common ones:
+
+  "is showing results for ... not ..."
+        The draw is not published yet. Try again later, or use the
+        scheduled task, which waits on its own.
+
+  "draw number is the same as ..."
+        The website has not refreshed yet. Try again later.
+
+  "special number could not be read"
+        Super Ball and Shanida publish their 5-digit special number
+        only inside a picture. If it could not be read, type it in:
+
+            LotteryResultsSheet.exe fix super_ball bonus 89512
+            LotteryResultsSheet.exe
+
+  "No Microsoft Edge or Google Chrome installation was found"
+        Install Edge or Chrome on this PC.
+
+Every run is written to the "logs" folder if you need to look back.
+
+
+OTHER COMMANDS
+--------------
+Open a Command Prompt in this folder and use:
+
+    LotteryResultsSheet.exe                     today's sheet
+    LotteryResultsSheet.exe --wait              keep retrying until up
+    LotteryResultsSheet.exe show                show numbers, no PDF
+    LotteryResultsSheet.exe --date 2026-08-22   a particular day
+    LotteryResultsSheet.exe reprint 2026-08-22  rebuild an old PDF
+    LotteryResultsSheet.exe fix <lottery> <field> <value>
+
+
+CHANGING THE SHEET
+------------------
+Open  config.yaml  in Notepad. You can change:
+
+    sheet_code        the code in the box at the top right (now "SK")
+    layout            type sizes, column widths, table height
+    lotteries         the sixteen rows, their Sinhala names and order
+
+Save the file and run the program again.
+
+
+FOLDERS
+-------
+    out\            the PDFs and HTML sheets
+    data\archive\   every day's results, kept as JSON
+    data\overrides\ values you typed in by hand
+    logs\           one log per day
+    assets\zodiac\  the zodiac pictures
+    _internal\      the program itself - do not touch
+
+Do not move the .exe out of this folder on its own. The whole folder
+has to travel together.

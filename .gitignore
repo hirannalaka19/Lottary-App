@@ -32,3 +32,9 @@ env/
 .idea/
 Thumbs.db
 desktop.ini
+
+# ---- standalone .exe build ------------------------------------------
+# Rebuilt by build_exe.bat; far too large to keep in the repository.
+build/
+dist/
+*.zip

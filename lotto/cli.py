@@ -20,8 +20,7 @@ from zoneinfo import ZoneInfo
 from . import build, config, pdf, render, store
 from .models import Sheet
 
-ROOT = Path(__file__).resolve().parent.parent
-LOG_DIR = ROOT / "logs"
+from .paths import LOG_DIR, ensure_folders
 
 
 def _setup_output(verbose: bool) -> None:
@@ -32,7 +31,7 @@ def _setup_output(verbose: bool) -> None:
         except Exception:  # noqa: BLE001 - older/redirected streams
             pass
 
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_folders()
     handlers = [logging.StreamHandler(sys.stdout)]
     handlers.append(
         logging.FileHandler(LOG_DIR / "{}.log".format(date.today().isoformat()), encoding="utf-8")

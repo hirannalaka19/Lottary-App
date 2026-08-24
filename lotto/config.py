@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parent.parent
+from .paths import CONFIG_FILE, ROOT
 
 
 class Config:
@@ -42,7 +42,7 @@ class Config:
 
 
 def load(path: Path | str | None = None) -> Config:
-    p = Path(path) if path else ROOT / "config.yaml"
+    p = Path(path) if path else CONFIG_FILE
     if not p.exists():
         raise FileNotFoundError(f"Configuration file not found: {p}")
     with p.open("r", encoding="utf-8") as fh:

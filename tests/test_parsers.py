@@ -156,6 +156,50 @@ def test_validation_catches_bad_data() -> None:
     )
 
 
+def test_special_number_reading() -> None:
+    """The DLB special-number graphics must be read exactly, or refused.
+
+    SF_5424 is the important one: the digit detector drops the "0" out of
+    92095 at larger scalings and still reports 0.999 confidence, so this
+    guards the rule that a reading with the wrong number of digits is a
+    failed detection and never an answer.
+    """
+    from lotto import special
+
+    folder = FIXTURES / "special"
+    if not folder.exists():
+        failures.append("special: fixture folder is missing")
+        return
+    if not special.available():
+        print("  note: OCR engine not installed, skipping the picture checks")
+        return
+
+    cases = [
+        ("SB_3262_2026-08-23.jpg", "3262", "2026-08-23", "79124"),
+        ("SF_5423_2026-08-23.jpg", "5423", "2026-08-23", "94161"),
+        ("SF_5424_2026-08-24.jpg", "5424", "2026-08-24", "92095"),
+    ]
+    for name, draw_no, day, truth in cases:
+        data = (folder / name).read_bytes()
+        got = special.read(data, want=5, draw_no=draw_no, draw_date=day)
+        if not got.ok:
+            failures.append("special {}: refused a good picture - {}".format(name, got.reason))
+        else:
+            check("special {} digits".format(name), "".join(got.digits), truth)
+
+    # The graphic names its own draw and date, so a mismatch must be refused.
+    data = (folder / "SF_5424_2026-08-24.jpg").read_bytes()
+    for label, kwargs in [
+        ("wrong draw number", dict(draw_no="9999", draw_date="2026-08-24")),
+        ("wrong date", dict(draw_no="5424", draw_date="2026-01-01")),
+        ("wrong digit count", dict(draw_no="5424", draw_date="2026-08-24")),
+    ]:
+        want = 6 if label == "wrong digit count" else 5
+        result = special.read(data, want=want, **kwargs)
+        if result.ok:
+            failures.append("special: {} should have been refused".format(label))
+
+
 def main() -> int:
     tests = [
         test_nlb,
@@ -163,6 +207,7 @@ def main() -> int:
         test_config_covers_both_sites,
         test_zodiac_names,
         test_validation_catches_bad_data,
+        test_special_number_reading,
     ]
     for t in tests:
         try:

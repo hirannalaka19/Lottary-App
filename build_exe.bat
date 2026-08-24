@@ -1,0 +1,64 @@
+@echo off
+REM ====================================================================
+REM  Builds LotteryResultsSheet.exe - a version that runs on a PC with
+REM  no Python installed.
+REM
+REM  Run this on a machine that DOES have Python and the packages
+REM  (i.e. one where setup.bat has already been run).
+REM
+REM  The finished program appears in:  dist\LotteryResultsSheet\
+REM ====================================================================
+setlocal
+cd /d "%~dp0"
+set PYTHONUTF8=1
+
+echo.
+echo  Making sure PyInstaller is available...
+python -m pip install --quiet --upgrade pyinstaller
+if errorlevel 1 goto :failed
+
+REM PyInstaller wipes its output folder before writing, and the settings
+REM file and zodiac pictures get copied in there afterwards, so both folders
+REM are cleared first rather than letting the two steps fight each other.
+echo.
+echo  Clearing the previous build...
+if exist "build" rmdir /s /q "build"
+if exist "dist"  rmdir /s /q "dist"
+if exist "dist" (
+    echo.
+    echo  Could not delete the "dist" folder. Close any Explorer window
+    echo  showing it, and close LotteryResultsSheet.exe if it is running.
+    goto :failed
+)
+
+echo.
+echo  Building. This takes a few minutes, please wait...
+echo.
+python -m PyInstaller --noconfirm LotteryResultsSheet.spec
+if errorlevel 1 goto :failed
+
+echo.
+echo  Copying the settings file and the zodiac pictures next to the .exe...
+copy /y config.yaml "dist\LotteryResultsSheet\config.yaml" >nul
+if not exist "dist\LotteryResultsSheet\assets\zodiac" mkdir "dist\LotteryResultsSheet\assets\zodiac"
+copy /y "assets\zodiac\*.png" "dist\LotteryResultsSheet\assets\zodiac\" >nul 2>&1
+copy /y "EXE-README.txt" "dist\LotteryResultsSheet\README.txt" >nul 2>&1
+
+echo.
+echo  ==================================================================
+echo   Done.  dist\LotteryResultsSheet\
+echo.
+echo   Copy that whole folder to the other PC and double-click
+echo   LotteryResultsSheet.exe. Python is not needed there.
+echo   Microsoft Edge or Google Chrome IS needed there.
+echo  ==================================================================
+echo.
+pause
+exit /b 0
+
+:failed
+echo.
+echo  The build did not finish. Read the message above.
+echo.
+pause
+exit /b 1

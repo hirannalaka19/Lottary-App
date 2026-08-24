@@ -22,8 +22,21 @@ from dataclasses import dataclass
 
 log = logging.getLogger(__name__)
 
-MIN_SCORE = 0.90
-SCALES = (1.0, 2.0)
+# The picture is read at several sizes and the answers are compared.
+#
+# Scales above about 1.5 were found to make the detector miss a whole digit -
+# a round "0" in the middle of 92095 was dropped at 2x, 2.5x and 3x, and it
+# reported 0.999 confidence while doing it.  So a reading with the wrong
+# number of digits is treated as a failed detection and thrown away, never as
+# an alternative answer, and only modest scalings are used.
+SCALES = (1.0, 1.25, 1.5)
+
+# Agreement between independent readings is better evidence than the
+# recogniser's own score, so a reading that every scale agrees on is accepted
+# at a lower score than one only some scales produced.
+MIN_SCORE_UNANIMOUS = 0.60
+MIN_SCORE_PARTIAL = 0.90
+MIN_AGREEING = 2
 
 
 @dataclass
@@ -152,23 +165,41 @@ def read(image_bytes: bytes, *, want: int, draw_no: str, draw_date: str) -> Spec
         if seen_draw is None:
             seen_draw, seen_date = _meta(boxes)
 
-    texts = {t for t, _ in readings}
-    confidence = min(c for _, c in readings)
+    # A reading with the wrong number of digits means the detector missed one,
+    # so it is discarded rather than counted as a competing answer.
+    valid = [(t, c) for t, c in readings if len(t) == want]
+    dropped = [t for t, _ in readings if len(t) != want]
+    if dropped:
+        log.debug("ignored %d misdetected reading(s): %s", len(dropped), dropped)
+
+    if len(valid) < MIN_AGREEING:
+        return SpecialRead(
+            [], False, 0.0,
+            "only {} of {} readings produced {} digits (saw {})".format(
+                len(valid), len(readings), want, sorted(set(t for t, _ in readings))
+            ),
+            seen_draw, seen_date,
+        )
+
+    texts = {t for t, _ in valid}
+    confidence = min(c for _, c in valid)
 
     if len(texts) != 1:
         return SpecialRead([], False, confidence,
-                           f"OCR disagreed between scales: {sorted(texts)}",
+                           "readings disagreed: {}".format(sorted(texts)),
                            seen_draw, seen_date)
 
     digits = texts.pop()
-    if len(digits) != want:
-        return SpecialRead([], False, confidence,
-                           f"expected {want} digits, read {len(digits)} ({digits!r})",
-                           seen_draw, seen_date)
-    if confidence < MIN_SCORE:
-        return SpecialRead([], False, confidence,
-                           f"confidence {confidence:.2f} below {MIN_SCORE}",
-                           seen_draw, seen_date)
+    unanimous = len(valid) == len(readings)
+    floor = MIN_SCORE_UNANIMOUS if unanimous else MIN_SCORE_PARTIAL
+    if confidence < floor:
+        return SpecialRead(
+            [], False, confidence,
+            "confidence {:.2f} below {:.2f} ({} of {} readings agreed)".format(
+                confidence, floor, len(valid), len(readings)
+            ),
+            seen_draw, seen_date,
+        )
     if seen_draw and seen_draw.lstrip("0") != str(draw_no).lstrip("0"):
         return SpecialRead([], False, confidence,
                            f"graphic is for draw {seen_draw}, expected {draw_no}",

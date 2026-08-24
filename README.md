@@ -151,6 +151,35 @@ day, add `optional: true` to it.
 
 ---
 
+## Running it on a PC without Python
+
+Double-click **`build_exe.bat`** on a machine that already has Python and the
+packages (i.e. one where `setup.bat` has been run). After a few minutes you get:
+
+```
+dist\LotteryResultsSheet\
+```
+
+Copy that **whole folder** to the other computer and double-click
+`LotteryResultsSheet.exe`. Python is not needed there.
+
+Worth knowing:
+
+* The folder is around **250 MB** — most of that is the offline text-recognition
+  models used to read the DLB special-number graphics.
+* The other PC still needs **Microsoft Edge or Google Chrome**. That is what
+  shapes the Sinhala and makes the PDF, and it cannot be bundled. Edge ships
+  with Windows 10 and 11, so this is nearly always already true.
+* Keep the folder together — the `.exe` will not run on its own.
+* `config.yaml` sits beside the `.exe` and can still be edited in Notepad.
+* For the daily schedule on that PC, use `install_schedule_exe.ps1`, which is
+  copied into the folder alongside the program.
+
+Rebuild whenever the code changes; the build script clears the previous
+`build\` and `dist\` folders first, because PyInstaller wipes its own output
+directory and would otherwise collide with the settings file and zodiac
+pictures that get copied in afterwards.
+
 ## If something breaks
 
 | What you see | What it means |

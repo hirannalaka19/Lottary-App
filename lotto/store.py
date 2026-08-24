@@ -25,9 +25,7 @@ from .models import Draw, Sheet
 
 log = logging.getLogger(__name__)
 
-ROOT = Path(__file__).resolve().parent.parent
-ARCHIVE_DIR = ROOT / "data" / "archive"
-OVERRIDE_DIR = ROOT / "data" / "overrides"
+from .paths import ARCHIVE_DIR, OVERRIDE_DIR
 
 OVERRIDABLE = {"letter", "super_number", "zodiac", "draw_no", "bonus", "tiers"}
 

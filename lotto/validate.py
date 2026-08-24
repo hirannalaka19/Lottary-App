@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .models import Draw
+from .paths import LAUNCHER
 
 LETTER_RE = re.compile(r"^[A-Z]$")
 NUMBER_RE = re.compile(r"^\d{1,2}$")
@@ -134,8 +135,8 @@ def check_draw(draw: Draw, spec: dict) -> Report:
     if draw.bonus_image and not draw.bonus:
         r.error(
             "{}: this draw published a special-number graphic but the digits could not "
-            "be read. Enter them by hand with:  run.bat fix {} bonus <digits>".format(
-                where, spec["key"]
+            "be read. Enter them by hand with:  {} fix {} bonus <digits>".format(
+                where, LAUNCHER, spec["key"]
             )
         )
 
