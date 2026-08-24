@@ -35,6 +35,8 @@ layout:
   bonus_pt: 9
   bonus_gap_em: 0.55        # space either side of the small bonus digits
   extra_pt: 24
+  extra_gap_em: 1.10        # space between the extra number and the letter
+  extra_gap_min_em: 0.25    # squeezed to this when the letter is a wide M or W
   zodiac_name_pt: 11
   zodiac_icon_mm: 9
   table_height_mm: 252      # stretches the 16 rows to fill an A4 page

@@ -81,6 +81,46 @@ def _numbers_cell(draw: Draw, cfg: Config) -> str:
     return out
 
 
+# Approximate widths, in em, of the bold capitals used in the right column.
+# "I" is barely a third the width of "M", so a single average would either
+# waste space or overflow depending on which letter came up that day.
+_LETTER_EM = {
+    "I": 0.30, "J": 0.46, "L": 0.58, "F": 0.58, "T": 0.62, "Z": 0.62,
+    "E": 0.63, "S": 0.64, "Y": 0.64, "P": 0.64, "A": 0.68, "B": 0.68,
+    "C": 0.69, "V": 0.68, "X": 0.68, "K": 0.70, "R": 0.70, "D": 0.72,
+    "U": 0.72, "G": 0.74, "H": 0.74, "N": 0.74, "O": 0.76, "Q": 0.78,
+    "M": 0.92, "W": 0.92,
+}
+_LETTER_DEFAULT = 0.74
+
+
+def _extra_gap_for(draw: Draw, cfg: Config) -> float:
+    """Space between the extra number and the letter, in em.
+
+    Only Mega Power and Kapruka print both, and they are the tightest fit on
+    the sheet: "33 Z" has to sit inside a column barely three characters wide.
+    So the gap is measured against what is actually left after the glyphs.
+    """
+    lay = cfg.layout
+    want = float(lay.get("extra_gap_em", 1.10))
+    least = float(lay.get("extra_gap_min_em", 0.25))
+
+    if not (draw.letter and draw.super_number):
+        return want
+
+    page_w = 210.0 if str(lay.get("page", "A4")).upper() == "A4" else 216.0
+    usable_mm = page_w - 2 * float(lay.get("margin_side_mm", 14))
+    column_mm = usable_mm * float(lay.get("col_extra_pct", 15.5)) / 100.0
+    column_mm -= 3.0                                   # the cell's own padding
+    em_mm = float(lay.get("extra_pt", 24)) * 25.4 / 72.0
+    available = (column_mm / em_mm) * 0.96
+
+    glyphs = len(draw.super_number) * _DIGIT_EM
+    glyphs += _LETTER_EM.get(draw.letter.upper(), _LETTER_DEFAULT)
+
+    return round(max(least, min(want, available - glyphs)), 3)
+
+
 def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
     """Right column: the letter, the extra number, or the zodiac sign."""
     if draw.zodiac:
@@ -99,6 +139,9 @@ def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
         if draw.super_number
         else ""
     )
+    spacer = '<span class="egap" style="width:{}em"></span>'.format(
+        _extra_gap_for(draw, cfg)
+    )
     order = (spec.get("right") or "letter super").split()
     for token in order:
         if token == "letter" and letter:
@@ -110,7 +153,8 @@ def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
         parts.insert(0, letter)
     if extra and extra not in parts:
         parts.append(extra)
-    return "".join(parts)
+    # A spacer element keeps the two apart by an exact, measured amount.
+    return spacer.join(parts)
 
 
 def _sinhala_date(day: date) -> str:
@@ -217,7 +261,10 @@ td.extra .supernum {{
     font-size: {extra_pt}pt;
     font-weight: 700;
     line-height: 1.1;
-    margin: 0 0.22em;
+}}
+td.extra .egap {{
+    display: inline-block;
+    font-size: {extra_pt}pt;
 }}
 td.extra .zname {{
     font-size: {zname_pt}pt;

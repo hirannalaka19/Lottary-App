@@ -200,6 +200,60 @@ def test_special_number_reading() -> None:
             failures.append("special: {} should have been refused".format(label))
 
 
+def test_spacing_never_overflows() -> None:
+    """Widened spacing must never push a row past its column.
+
+    The middle column has to hold eleven digits and two separators on the
+    tiered rows, and the right column has to hold a two digit number next to
+    a wide "M" or "W".  Both work out their own spacing, so this checks the
+    arithmetic still lands inside the column for every case that can come up.
+    """
+    from lotto import render
+    from lotto.models import Draw
+
+    cfg = load()
+    lay = cfg.layout
+    inner = 210.0 - 2 * float(lay.get("margin_side_mm", 14))
+
+    # --- middle column -------------------------------------------------
+    col_mm = inner * float(lay.get("col_numbers_pct", 62.0)) / 100.0 - 3.0
+    em_mm = float(lay.get("number_pt", 21)) * 25.4 / 72.0
+    shapes = {
+        "four two-digit": [["88", "88", "88", "88"]],
+        "six single": [["8"] * 6],
+        "three two-digit": [["88", "88", "88"]],
+        "tiered 2/3/4": [["8", "8"], ["8", "8", "8"], ["8", "8", "8", "8"]],
+    }
+    for label, tiers in shapes.items():
+        draw = Draw(key="x", source="NLB", tiers=tiers)
+        gap = render._gap_for(draw, cfg)
+        digits = sum(len(n) for t in tiers for n in t)
+        items = sum(len(t) for t in tiers)
+        seps = max(0, len(tiers) - 1)
+        width = (digits * render._DIGIT_EM + seps * render._SEP_EM + items * 2 * gap) * em_mm
+        if width > col_mm:
+            failures.append(
+                "spacing: '{}' needs {:.1f}mm but the numbers column is {:.1f}mm".format(
+                    label, width, col_mm
+                )
+            )
+
+    # --- right column ---------------------------------------------------
+    col_mm = inner * float(lay.get("col_extra_pct", 15.5)) / 100.0 - 3.0
+    em_mm = float(lay.get("extra_pt", 24)) * 25.4 / 72.0
+    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        draw = Draw(key="x", source="DLB", letter=letter, super_number="88")
+        gap = render._extra_gap_for(draw, cfg)
+        glyphs = 2 * render._DIGIT_EM + render._LETTER_EM.get(letter, render._LETTER_DEFAULT)
+        width = (glyphs + gap) * em_mm
+        if width > col_mm:
+            failures.append(
+                "spacing: '88 {}' needs {:.1f}mm but the right column is {:.1f}mm".format(
+                    letter, width, col_mm
+                )
+            )
+
+
 def main() -> int:
     tests = [
         test_nlb,
@@ -208,6 +262,7 @@ def main() -> int:
         test_zodiac_names,
         test_validation_catches_bad_data,
         test_special_number_reading,
+        test_spacing_never_overflows,
     ]
     for t in tests:
         try:
