@@ -155,6 +155,8 @@ def check_sheet(
 ) -> Report:
     """Validate the whole day's sheet."""
     r = Report()
+    drift: list = []
+    compared: dict = {}
 
     # every website must be reporting the day we are printing
     for site, iso in site_dates.items():
@@ -188,6 +190,7 @@ def check_sheet(
         # must have moved on by exactly the number of days since the last sheet.
         prev = previous.get(key)
         if prev and draw.draw_no.isdigit() and prev[0].isdigit():
+            compared[spec["source"]] = compared.get(spec["source"], 0) + 1
             gap = (target - prev[1]).days
             expected = int(prev[0]) + gap
             actual = int(draw.draw_no)
@@ -203,11 +206,36 @@ def check_sheet(
                     )
                 )
             elif actual != expected:
+                drift.append((spec["source"], key, actual, expected, prev[0], prev[1]))
+
+    # A draw number that has not advanced by one per day usually means a day
+    # with no draw - a public holiday.  The two boards keep their own draw
+    # calendars, so this is judged per site: when every lottery from one site
+    # is short by the same amount, that is plainly a skipped draw day and is
+    # said once instead of eight times.
+    if drift:
+        remaining = []
+        for source in sorted({d[0] for d in drift}):
+            theirs = [d for d in drift if d[0] == source]
+            amounts = {exp - act for _, _, act, exp, _, _ in theirs}
+            if len(amounts) == 1 and len(theirs) == compared.get(source, 0) > 1:
+                missed = amounts.pop()
+                since = min(d[5] for d in theirs)
                 r.warn(
-                    "{}: draw number is {} but {} was expected from {} on {}".format(
-                        key, actual, expected, prev[0], prev[1].isoformat()
+                    "all {} {} draw numbers are {} behind a draw-every-day count from "
+                    "{}. That normally means {} was not drawn on {} day(s) since then "
+                    "- a holiday - rather than anything wrong with today's results.".format(
+                        len(theirs), source, missed, since.isoformat(), source, missed
                     )
                 )
+            else:
+                remaining += theirs
+        for _, key, actual, expected, prev_no, prev_day in remaining:
+            r.warn(
+                "{}: draw number is {} but {} was expected from {} on {}".format(
+                    key, actual, expected, prev_no, prev_day.isoformat()
+                )
+            )
 
     extra = set(draws) - {s["key"] for s in specs}
     for key in sorted(extra):

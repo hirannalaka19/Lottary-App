@@ -307,6 +307,7 @@ def test_sheet_stays_on_one_page() -> None:
     lay = cfg.layout
     page = render._PAGE_HEIGHT_MM[str(lay.get("page", "A4")).upper()]
     printable = page - 2 * float(lay.get("margin_top_mm", 12))
+    inner = 210.0 - 2 * float(lay.get("margin_side_mm", 14))
 
     block = render._date_block_mm(cfg)
     table = render._table_height_mm(cfg)
@@ -322,6 +323,29 @@ def test_sheet_stays_on_one_page() -> None:
             "layout: the sheet needs {:.1f}mm but only {:.1f}mm prints on one page "
             "(table {:.1f}mm + {:.1f}mm per date block)".format(
                 used, printable, table, block
+            )
+        )
+
+    # --- the date must also fit across the page, beside the code box -----
+    #
+    # Measured from rendered PDFs: the longest date that can come up,
+    # "2026 නොවැම්බර් 26 බ්‍රහස්පතින්දා", is about 101.5mm wide at 16pt, so
+    # roughly 6.35mm of width per point. The date is centred between two equal
+    # side panels, one of which holds the code box, so the width it can use is
+    # the page less twice that box.
+    #
+    # 22pt leaves 8.4mm clear of the box; 24pt leaves only 2.0mm and 26pt
+    # overlaps it by 4.3mm. A longer sheet_code makes the box wider and the
+    # ceiling lower.
+    mm_per_pt = 6.35
+    code_box_mm = 9.0 + 4.6 * len(str(cfg.sheet_code))     # padding plus glyphs
+    widest = inner - 2 * (code_box_mm + 2.0)
+    needed = float(lay.get("header_date_pt", 22)) * mm_per_pt
+    if needed > widest:
+        failures.append(
+            "layout: at header_date_pt {} the longest date needs about {:.0f}mm but "
+            "only {:.0f}mm is free beside the '{}' box".format(
+                lay.get("header_date_pt"), needed, widest, cfg.sheet_code
             )
         )
 
@@ -344,6 +368,73 @@ def test_sheet_stays_on_one_page() -> None:
             )
 
 
+def test_missed_draw_day_is_reported_once() -> None:
+    """A skipped draw day should read as one line, not sixteen.
+
+    The two boards keep their own calendars - on 2026-08-29 every NLB draw
+    number was one behind a draw-every-day count from 2026-08-24 while every
+    DLB one was exact, because NLB had a day with no draw and DLB did not.
+    """
+    from datetime import date as _date
+
+    from lotto.models import Draw
+
+    cfg = load()
+    specs = cfg.lotteries
+    target = _date(2026, 8, 29)
+    baseline = _date(2026, 8, 24)
+    gap = (target - baseline).days
+
+    def sheet_where(nlb_behind: int, dlb_behind: int):
+        draws, previous = {}, {}
+        for i, spec in enumerate(specs):
+            start = 1000 + i * 10
+            behind = nlb_behind if spec["source"] == "NLB" else dlb_behind
+            draws[spec["key"]] = Draw(
+                key=spec["key"], source=spec["source"], name_en=spec["match"],
+                draw_no=str(start + gap - behind), draw_date=target.isoformat(),
+                tiers=[["11", "22", "33", "44"]], letter="A",
+            )
+            previous[spec["key"]] = (str(start), baseline)
+        return draws, previous
+
+    sites = {"nlb.lk": target.isoformat(), "dlb.lk": target.isoformat()}
+
+    # NLB a day behind, DLB exact -> one line naming NLB, and nothing for DLB.
+    draws, previous = sheet_where(nlb_behind=1, dlb_behind=0)
+    report = validate.check_sheet(draws, specs, target, sites, previous)
+    drift_lines = [w for w in report.warnings if "behind" in w]
+    check("drift: one line for the site that skipped a day", len(drift_lines), 1)
+    if drift_lines and "NLB" not in drift_lines[0]:
+        failures.append("drift: the line should name NLB, got {!r}".format(drift_lines[0]))
+
+    # Both behind by their own amounts -> one line each.
+    draws, previous = sheet_where(nlb_behind=1, dlb_behind=2)
+    report = validate.check_sheet(draws, specs, target, sites, previous)
+    check(
+        "drift: one line per site when both skipped",
+        len([w for w in report.warnings if "behind" in w]),
+        2,
+    )
+
+    # Nothing behind -> no drift lines at all.
+    draws, previous = sheet_where(nlb_behind=0, dlb_behind=0)
+    report = validate.check_sheet(draws, specs, target, sites, previous)
+    check(
+        "drift: silent when every draw number lines up",
+        len([w for w in report.warnings if "behind" in w]),
+        0,
+    )
+
+    # A single odd lottery must still be named individually, not lumped in.
+    draws, previous = sheet_where(nlb_behind=0, dlb_behind=0)
+    odd = specs[0]["key"]
+    draws[odd].draw_no = str(int(draws[odd].draw_no) + 3)
+    report = validate.check_sheet(draws, specs, target, sites, previous)
+    named = [w for w in report.warnings if w.startswith(odd + ":")]
+    check("drift: a single odd lottery is named on its own", len(named), 1)
+
+
 def main() -> int:
     tests = [
         test_nlb,
@@ -355,6 +446,7 @@ def main() -> int:
         test_spacing_never_overflows,
         test_sinhala_date_header,
         test_sheet_stays_on_one_page,
+        test_missed_draw_day_is_reported_once,
     ]
     for t in tests:
         try:

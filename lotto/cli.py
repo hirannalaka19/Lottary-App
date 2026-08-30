@@ -55,6 +55,75 @@ def _today(cfg: config.Config) -> date:
         return date.today()
 
 
+def _describe(day: date) -> str:
+    """'2026-08-24  සඳුදා' - the plain date next to its Sinhala day name."""
+    from .render import SI_WEEKDAYS
+
+    return "{}  {}".format(day.isoformat(), SI_WEEKDAYS[day.weekday()])
+
+
+def _choose_date(cfg: config.Config) -> date:
+    """Ask which day's results to build.
+
+    Used when the program is started by double-clicking it, where there is no
+    chance to type a date.  If nothing can be read from the keyboard - a
+    scheduled run, or output piped somewhere - today is used without asking.
+    """
+    today = _today(cfg)
+    yesterday = today - timedelta(days=1)
+
+    if not sys.stdin or not sys.stdin.isatty():
+        return today
+
+    print()
+    print("  Which day's results do you want?")
+    print()
+    print("    1)  Today       {}".format(_describe(today)))
+    print("    2)  Yesterday   {}".format(_describe(yesterday)))
+    print("    3)  Another day")
+    print()
+
+    while True:
+        try:
+            choice = input("  Choose 1, 2 or 3 [1]: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return today
+
+        if choice in ("", "1"):
+            return today
+        if choice == "2":
+            return yesterday
+        if choice == "3":
+            while True:
+                try:
+                    typed = input("  Date as YYYY-MM-DD (blank to go back): ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    print()
+                    return today
+                if not typed:
+                    break
+                try:
+                    return date.fromisoformat(typed)
+                except ValueError:
+                    print("  '{}' is not a date. Write it like 2026-08-24.".format(typed))
+        else:
+            print("  Type 1, 2 or 3.")
+
+
+def _target_date(args, cfg: config.Config) -> date:
+    """Work out which day to build, from the options given."""
+    if getattr(args, "date", None):
+        return date.fromisoformat(args.date)
+    if getattr(args, "yesterday", False):
+        return _today(cfg) - timedelta(days=1)
+    if getattr(args, "today", False):
+        return _today(cfg)
+    if getattr(args, "ask", False):
+        return _choose_date(cfg)
+    return _today(cfg)
+
+
 def _print_table(sheet: Sheet) -> None:
     print()
     print("  {:<24} {:>6}  {:<34} {}".format("LOTTERY", "DRAW", "NUMBERS", "EXTRA"))
@@ -108,8 +177,8 @@ def _write_outputs(sheet: Sheet, cfg: config.Config, warnings, make_pdf: bool) -
 
 
 def cmd_run(args, cfg: config.Config) -> int:
-    target = date.fromisoformat(args.date) if args.date else _today(cfg)
-    logging.info("building the sheet for %s", target.isoformat())
+    target = _target_date(args, cfg)
+    logging.info("building the sheet for %s (%s)", target.isoformat(), _describe(target))
 
     attempts = int(cfg.retry.get("attempts", 1)) if args.wait else 1
     wait = int(cfg.retry.get("wait_seconds", 120))
@@ -155,7 +224,7 @@ def cmd_run(args, cfg: config.Config) -> int:
 
 
 def cmd_show(args, cfg: config.Config) -> int:
-    target = date.fromisoformat(args.date) if args.date else _today(cfg)
+    target = _target_date(args, cfg)
     sheet, report = build.build(
         cfg, target, double_check=False, read_special=not args.no_ocr
     )
@@ -165,7 +234,7 @@ def cmd_show(args, cfg: config.Config) -> int:
 
 
 def cmd_fix(args, cfg: config.Config) -> int:
-    target = date.fromisoformat(args.date) if args.date else _today(cfg)
+    target = _target_date(args, cfg)
     keys = {s["key"] for s in cfg.lotteries}
     if args.key not in keys:
         logging.error("unknown lottery %r; choose one of: %s", args.key, ", ".join(sorted(keys)))
@@ -196,6 +265,15 @@ def main(argv=None) -> int:
     common.add_argument("--config", help="path to config.yaml")
     common.add_argument(
         "--date", help="draw date to build, YYYY-MM-DD (default: today in Sri Lanka)"
+    )
+    common.add_argument("--today", action="store_true", help="build today's draw")
+    common.add_argument(
+        "--yesterday", action="store_true", help="build yesterday's draw"
+    )
+    common.add_argument(
+        "--ask",
+        action="store_true",
+        help="ask which day to build (used when the program is double-clicked)",
     )
     common.add_argument("--wait", action="store_true", help="keep retrying until the results are up")
     common.add_argument("--force", action="store_true", help="print even if a check failed")

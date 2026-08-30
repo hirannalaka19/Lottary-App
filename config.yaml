@@ -45,8 +45,8 @@ layout:
 
   # The draw date printed above the table, in Sinhala with the day name.
   show_header_date: true
-  show_header_date_iso: true    # also print 2026-08-24 underneath, small
-  header_date_pt: 16
+  show_header_date_iso: false   # set true to also print 2026-08-24 underneath
+  header_date_pt: 22        # 22 is the largest that clears the code box
   header_date_sub_pt: 8.5
   # Rearrange the wording here. Available: {year} {month} {day} {weekday}
   # plus {day2} and {month2} for zero-padded numbers.

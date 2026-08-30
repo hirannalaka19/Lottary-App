@@ -17,7 +17,7 @@ def run() -> int:
     double_clicked = not argv
 
     if double_clicked:
-        argv = ["run", "--open"]
+        argv = ["run", "--open", "--ask"]
 
     try:
         code = main(argv)

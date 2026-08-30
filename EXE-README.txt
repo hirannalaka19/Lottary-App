@@ -18,8 +18,21 @@ HOW TO USE IT
 -------------
 Double-click            LotteryResultsSheet.exe
 
-A black window opens, the sixteen results scroll past, and the PDF
-opens by itself. Press Enter to close the window.
+It asks which day you want:
+
+    Which day's results do you want?
+
+      1)  Today       2026-08-30  ඉරිදා
+      2)  Yesterday   2026-08-29  සෙනසුරාදා
+      3)  Another day
+
+    Choose 1, 2 or 3 [1]:
+
+Press Enter for today. The sixteen results scroll past, and the PDF
+opens by itself. Press Enter again to close the window.
+
+To skip the question, run it from a Command Prompt with
+--today or --yesterday.
 
 
 WHAT THIS COMPUTER NEEDS

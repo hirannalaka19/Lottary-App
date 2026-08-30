@@ -15,7 +15,19 @@ out\lottery-results-2026-08-23.html    <-- the same sheet, to check on screen
 
 1. Double-click **`setup.bat`** — once only. It installs what is needed and
    checks that a browser is available to make the PDF.
-2. Double-click **`run.bat`** — builds today's sheet and opens the PDF.
+2. Double-click **`run.bat`**. It asks which day you want:
+
+   ```
+     Which day's results do you want?
+
+       1)  Today       2026-08-30  ඉරිදා
+       2)  Yesterday   2026-08-29  සෙනසුරාදා
+       3)  Another day
+
+     Choose 1, 2 or 3 [1]:
+   ```
+
+   Press Enter for today. It then builds that day's sheet and opens the PDF.
 3. To have it happen on its own every evening, right-click
    **`install_schedule.ps1`** and choose **Run with PowerShell**.
    It creates a Windows task that runs at **21:30** and keeps retrying until
@@ -49,7 +61,7 @@ Sixteen rows, in this order — eight from NLB, then eight from DLB:
 | 15 | සසිරි | Sasiri | DLB |
 | 16 | ජය සම්පත | Jaya Sampatha | DLB |
 
-The draw date is printed in Sinhala with the day name, e.g.
+The draw date is printed large in Sinhala with the day name, e.g.
 **2026 අගෝස්තු 24 සඳුදා**, both above and below the table, with the sheet
 code (`SK`) beside each. Having it at the foot as well means the day is still
 identifiable if the sheet is cut or folded.
@@ -136,8 +148,10 @@ run.bat
 ## Everyday commands
 
 ```
-run.bat                            build today's sheet and open it
-run.bat --date 2026-08-22          build a particular day
+run.bat                            ask which day, then build it
+run.bat --today                    today, without asking
+run.bat --yesterday                yesterday, without asking
+run.bat --date 2026-08-22          a particular day
 run.bat --wait                     keep retrying until the results are up
 run.bat show                       show the numbers on screen, print nothing
 run.bat reprint 2026-08-22         rebuild a PDF from what was already collected
@@ -158,14 +172,19 @@ Everything adjustable lives in **`config.yaml`**:
 
 * `sheet_code` — the code in the box at the top right (currently `SK`)
 * `output_dir` — where PDFs are written
-* `layout` — column widths, type sizes, table height, zodiac icon size,
-  number spacing, and the date heading. To reword the heading, edit
-  `header_date_format`; it accepts `{year} {month} {day} {weekday}`, plus
-  `{day2}` and `{month2}` for zero-padded numbers. Set
-  `show_header_date: false` to leave the top one off,
-  `show_footer_date: false` for the bottom one, `footer_show_code: false` to
-  drop the repeated code box, or `show_header_date_iso: false` to drop the
-  small `2026-08-24` under both
+* `layout` — column widths, type sizes, table height, zodiac icon size and
+  number spacing
+* the date heading, also under `layout`:
+  * `header_date_pt` — its size. **22 is the largest that clears the code
+    box** on the longest date there can be,
+    `2026 නොවැම්බර් 26 බ්‍රහස්පතින්දා`; a longer `sheet_code` makes the box wider
+    and lowers that ceiling. The tests check this, so an over-large setting is
+    reported rather than printed over the edge.
+  * `header_date_format` — the wording. Accepts `{year} {month} {day}
+    {weekday}`, plus `{day2}` and `{month2}` for zero-padded numbers.
+  * `show_header_date: false` leaves the top one off, `show_footer_date: false`
+    the bottom one, and `footer_show_code: false` drops the repeated code box.
+  * `show_header_date_iso: true` adds a small `2026-08-24` under each.
 * `lotteries` — the sixteen rows: their Sinhala names, the order they print in,
   zero-padding, and the checks applied to each
 
