@@ -44,6 +44,10 @@ if not exist "dist\LotteryResultsSheet\assets\zodiac" mkdir "dist\LotteryResults
 copy /y "assets\zodiac\*.png" "dist\LotteryResultsSheet\assets\zodiac\" >nul 2>&1
 copy /y "EXE-README.txt" "dist\LotteryResultsSheet\README.txt" >nul 2>&1
 
+REM The scheduled-run installer looks for the .exe in its own folder and
+REM stops if it is not there, so it has to travel with it.
+copy /y "install_schedule_exe.ps1" "dist\LotteryResultsSheet\" >nul 2>&1
+
 echo.
 echo  ==================================================================
 echo   Done.  dist\LotteryResultsSheet\

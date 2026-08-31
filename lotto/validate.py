@@ -52,8 +52,13 @@ def _expected_bonus(spec) -> tuple[int, bool]:
     return int(text), False
 
 
-def check_draw(draw: Draw, spec: dict) -> Report:
-    """Validate one lottery against its config entry."""
+def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
+    """Validate one lottery against its config entry.
+
+    *day* is the sheet being built.  It is only used to name the day in the
+    "type it in by hand" message, so that the command we print corrects the
+    right day's file.
+    """
     r = Report()
     where = "{} ({})".format(spec["key"], draw.name_en or spec["match"])
     expect = spec.get("expect", {}) or {}
@@ -133,10 +138,15 @@ def check_draw(draw: Draw, spec: dict) -> Report:
             r.error("{}: bonus value {!r} is not a single digit".format(where, d))
 
     if draw.bonus_image and not draw.bonus:
+        # Name the day on the command.  "fix" writes the correction into the
+        # file for whichever day it is given and falls back to today, so a
+        # sheet being rebuilt for yesterday would otherwise be told to type
+        # the number into today's file, where the rebuild never looks for it.
+        when = " --date {}".format(day.isoformat()) if day else ""
         r.error(
             "{}: this draw published a special-number graphic but the digits could not "
-            "be read. Enter them by hand with:  {} fix {} bonus <digits>".format(
-                where, LAUNCHER, spec["key"]
+            "be read. Enter them by hand with:  {} fix {} bonus <digits>{}".format(
+                where, LAUNCHER, spec["key"], when
             )
         )
 
@@ -184,7 +194,7 @@ def check_sheet(
                     key, draw.draw_date, target.isoformat()
                 )
             )
-        r.merge(check_draw(draw, spec))
+        r.merge(check_draw(draw, spec, target))
 
         # Every one of these lotteries is drawn daily, so the draw number
         # must have moved on by exactly the number of days since the last sheet.
@@ -219,15 +229,31 @@ def check_sheet(
             theirs = [d for d in drift if d[0] == source]
             amounts = {exp - act for _, _, act, exp, _, _ in theirs}
             if len(amounts) == 1 and len(theirs) == compared.get(source, 0) > 1:
-                missed = amounts.pop()
+                gap = amounts.pop()
                 since = min(d[5] for d in theirs)
-                r.warn(
-                    "all {} {} draw numbers are {} behind a draw-every-day count from "
-                    "{}. That normally means {} was not drawn on {} day(s) since then "
-                    "- a holiday - rather than anything wrong with today's results.".format(
-                        len(theirs), source, missed, since.isoformat(), source, missed
+                if gap > 0:
+                    r.warn(
+                        "all {} {} draw numbers are {} behind a draw-every-day count from "
+                        "{}. That normally means {} was not drawn on {} day(s) since then "
+                        "- a holiday - rather than anything wrong with today's results.".format(
+                            len(theirs), source, gap, since.isoformat(), source, gap
+                        )
                     )
-                )
+                else:
+                    # The other direction: the numbers have run on faster than
+                    # the days have.  An extra draw is the usual reason, and it
+                    # is as harmless as a skipped one - but it is not a holiday,
+                    # so it must not be described as one.  Saying a site is
+                    # "-1 behind" and "was not drawn on -1 day(s)" reads as a
+                    # fault in the sheet when nothing is wrong.
+                    extra = -gap
+                    r.warn(
+                        "all {} {} draw numbers are {} ahead of a draw-every-day count "
+                        "from {}. That normally means {} held {} extra draw(s) since "
+                        "then, rather than anything wrong with today's results.".format(
+                            len(theirs), source, extra, since.isoformat(), source, extra
+                        )
+                    )
             else:
                 remaining += theirs
         for _, key, actual, expected, prev_no, prev_day in remaining:

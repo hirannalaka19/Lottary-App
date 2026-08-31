@@ -159,10 +159,18 @@ def test_validation_catches_bad_data() -> None:
 def test_special_number_reading() -> None:
     """The DLB special-number graphics must be read exactly, or refused.
 
-    SF_5424 is the important one: the digit detector drops the "0" out of
-    92095 at larger scalings and still reports 0.999 confidence, so this
-    guards the rule that a reading with the wrong number of digits is a
-    failed detection and never an answer.
+    Two of these are the awkward ones, and both turn on a round "0":
+
+    SF_5424 - the digit detector drops the "0" out of 92095 at larger
+    scalings and still reports 0.999 confidence, so this guards the rule
+    that a reading with the wrong number of digits is a failed detection
+    and never an answer.
+
+    SB_3270 - the trailing "0" of 94150 is read correctly by four passes but
+    only scores 0.79, while a fifth pass drops it.  This one was refused in
+    the field on 2026-08-31: the dropped reading was discarded as a
+    misdetection and then counted again as dissent, which lifted the bar to
+    0.90 and threw away a number four passes had agreed on.
     """
     from lotto import special
 
@@ -178,6 +186,7 @@ def test_special_number_reading() -> None:
         ("SB_3262_2026-08-23.jpg", "3262", "2026-08-23", "79124"),
         ("SF_5423_2026-08-23.jpg", "5423", "2026-08-23", "94161"),
         ("SF_5424_2026-08-24.jpg", "5424", "2026-08-24", "92095"),
+        ("SB_3270_2026-08-31.jpg", "3270", "2026-08-31", "94150"),
     ]
     for name, draw_no, day, truth in cases:
         data = (folder / name).read_bytes()
@@ -198,6 +207,67 @@ def test_special_number_reading() -> None:
         result = special.read(data, want=want, **kwargs)
         if result.ok:
             failures.append("special: {} should have been refused".format(label))
+
+
+def test_a_dropped_digit_is_not_counted_as_disagreement() -> None:
+    """A pass that missed a digit must not raise the bar for the rest.
+
+    This is the rule that failed on 2026-08-31, and it is checked here
+    without any pictures so it still runs where OCR is not installed.
+    """
+    from lotto import special
+
+    check(
+        "special: three agreeing passes are corroboration",
+        special.MIN_SCORE_CORROBORATED < special.MIN_SCORE_THIN,
+        True,
+    )
+    check("special: two passes is still the minimum", special.MIN_AGREEING, 2)
+    check("special: corroboration means three", special.CORROBORATED, 3)
+
+    # The shape of the real failure: four passes read 94150, a fifth dropped
+    # the trailing "0".  The four that agreed decide the floor; the one that
+    # saw nothing must not push it up to the thin-evidence bar.
+    readings = [("94150", 0.877), ("94150", 0.790), ("94150", 0.822),
+                ("9415", 0.997), ("94150", 0.888)]
+    valid = [(t, c) for t, c in readings if len(t) == 5]
+    floor = (special.MIN_SCORE_CORROBORATED if len(valid) >= special.CORROBORATED
+             else special.MIN_SCORE_THIN)
+    check("special: four agreeing passes clear the floor",
+          min(c for _, c in valid) >= floor, True)
+
+    # But two lone passes scraping through on a poor score still must not.
+    thin = [("94150", 0.79), ("94150", 0.79), ("9415", 0.99), ("941", 0.99), ("9450", 0.9)]
+    valid = [(t, c) for t, c in thin if len(t) == 5]
+    floor = (special.MIN_SCORE_CORROBORATED if len(valid) >= special.CORROBORATED
+             else special.MIN_SCORE_THIN)
+    check("special: two weak passes are still refused",
+          min(c for _, c in valid) >= floor, False)
+
+
+def test_hand_entry_names_the_day() -> None:
+    """The "type it in by hand" message must name the day it applies to.
+
+    'fix' writes into the file for the day it is told and defaults to today,
+    so a message that leaves the date off sends the operator to correct the
+    wrong day whenever they are rebuilding an earlier sheet.
+    """
+    from datetime import date as _date
+    from lotto.models import Draw
+
+    spec = {"key": "super_ball", "match": "Super Ball", "pad": 2,
+            "expect": {"tiers": [4], "letter": True, "bonus": "optional:5"}}
+    unread = Draw(key="super_ball", source="DLB", draw_no="3270",
+                  tiers=[["09", "25", "42", "68"]], letter="I",
+                  bonus_image="https://example/DLB_SB_SPECIAL_DRAW.jpg")
+
+    report = validate.check_draw(unread, spec, _date(2026, 8, 30))
+    said = " ".join(report.errors)
+    check("validate: the fix command names the day", "--date 2026-08-30" in said, True)
+
+    # Called without a day (as the tests above do) it must still work.
+    plain = validate.check_draw(unread, spec)
+    check("validate: still refuses when no day is given", plain.ok, False)
 
 
 def test_spacing_never_overflows() -> None:
@@ -408,6 +478,19 @@ def test_missed_draw_day_is_reported_once() -> None:
     if drift_lines and "NLB" not in drift_lines[0]:
         failures.append("drift: the line should name NLB, got {!r}".format(drift_lines[0]))
 
+    # Numbers running ahead of the calendar is the other direction, and it
+    # must not be reported as a holiday with a negative number of days.
+    draws, previous = sheet_where(nlb_behind=-1, dlb_behind=0)
+    report = validate.check_sheet(draws, specs, target, sites, previous)
+    ahead = [w for w in report.warnings if "ahead" in w]
+    check("drift: one line when a site ran an extra draw", len(ahead), 1)
+    if ahead:
+        if "-1" in ahead[0]:
+            failures.append("drift: reported a negative count -> {!r}".format(ahead[0]))
+        if "holiday" in ahead[0]:
+            failures.append("drift: called an extra draw a holiday -> {!r}".format(ahead[0]))
+        check("drift: the extra-draw line names NLB", "NLB" in ahead[0], True)
+
     # Both behind by their own amounts -> one line each.
     draws, previous = sheet_where(nlb_behind=1, dlb_behind=2)
     report = validate.check_sheet(draws, specs, target, sites, previous)
@@ -443,6 +526,8 @@ def main() -> int:
         test_zodiac_names,
         test_validation_catches_bad_data,
         test_special_number_reading,
+        test_a_dropped_digit_is_not_counted_as_disagreement,
+        test_hand_entry_names_the_day,
         test_spacing_never_overflows,
         test_sinhala_date_header,
         test_sheet_stays_on_one_page,
