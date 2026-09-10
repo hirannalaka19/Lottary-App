@@ -14,6 +14,7 @@ __file__, which would point inside the bundle once frozen.
 from __future__ import annotations
 
 import sys
+from datetime import date
 from pathlib import Path
 
 #: True when running from the packaged .exe rather than from source.
@@ -36,11 +37,23 @@ ASSET_DIR = ROOT / "assets" / "zodiac"
 DATA_DIR = ROOT / "data"
 ARCHIVE_DIR = DATA_DIR / "archive"
 OVERRIDE_DIR = DATA_DIR / "overrides"
+SPECIAL_DIR = DATA_DIR / "special"      # the DLB special-number graphics, one per draw
 OUTPUT_DIR = ROOT / "out"
 LOG_DIR = ROOT / "logs"
 
 
+def special_graphic(day: date, key: str) -> Path:
+    """Where the graphic for one lottery on one day is kept, for example
+    data\\special\\2026-09-10_super_ball.jpg.
+
+    It is kept so the operator can be shown it when it could not be read,
+    and so that every picture that ever gave trouble is to hand as a test
+    fixture afterwards.
+    """
+    return SPECIAL_DIR / "{}_{}.jpg".format(day.isoformat(), key)
+
+
 def ensure_folders() -> None:
     """Create the folders the app writes into, first time it runs."""
-    for folder in (ASSET_DIR, ARCHIVE_DIR, OVERRIDE_DIR, OUTPUT_DIR, LOG_DIR):
+    for folder in (ASSET_DIR, ARCHIVE_DIR, OVERRIDE_DIR, SPECIAL_DIR, OUTPUT_DIR, LOG_DIR):
         folder.mkdir(parents=True, exist_ok=True)

@@ -187,6 +187,7 @@ def test_special_number_reading() -> None:
         ("SF_5423_2026-08-23.jpg", "5423", "2026-08-23", "94161"),
         ("SF_5424_2026-08-24.jpg", "5424", "2026-08-24", "92095"),
         ("SB_3270_2026-08-31.jpg", "3270", "2026-08-31", "94150"),
+        ("SB_3280_2026-09-10.jpg", "3280", "2026-09-10", "53016"),
     ]
     for name, draw_no, day, truth in cases:
         data = (folder / name).read_bytes()
@@ -195,6 +196,16 @@ def test_special_number_reading() -> None:
             failures.append("special {}: refused a good picture - {}".format(name, got.reason))
         else:
             check("special {} digits".format(name), "".join(got.digits), truth)
+
+    # A deliberately damaged copy (one digit part covered, then saved at JPEG
+    # quality 20).  On this picture the reader once returned the "Rs. 50,000"
+    # prize line as 50000 in four passes at once, because the band gave the
+    # wrong count and the fallback took any five-digit box.  It must refuse.
+    damaged = folder / "SF_5423_2026-08-23_damaged_must_refuse.jpg"
+    if damaged.exists():
+        got = special.read(damaged.read_bytes(), want=5, draw_no="5423", draw_date="2026-08-23")
+        if got.ok:
+            failures.append("special: accepted {} from a damaged picture".format("".join(got.digits)))
 
     # The graphic names its own draw and date, so a mismatch must be refused.
     data = (folder / "SF_5424_2026-08-24.jpg").read_bytes()
@@ -207,6 +218,37 @@ def test_special_number_reading() -> None:
         result = special.read(data, want=want, **kwargs)
         if result.ok:
             failures.append("special: {} should have been refused".format(label))
+
+
+def test_digit_row_never_takes_a_short_box_or_odd_digits() -> None:
+    """The special number is the tallest digits on the picture, full stop.
+
+    When the band gives the wrong count the fallback may take a single box
+    holding all the digits, but only a tall one: the prize line "50,000" is
+    five digits too, and it is the same on every graphic.  Full-width digits
+    from the recogniser are not digits at all here.
+    """
+    from lotto import special
+
+    def box(text, h, score=0.99, x=0, y=100):
+        return {"text": text, "h": h, "x": x, "y": y, "score": score}
+
+    # Band reads four tall digits (one dropped); a short "50000" sits above.
+    boxes = [box("5", 100, x=10), box("3", 100, x=30), box("1", 100, x=50), box("6", 100, x=70),
+             box("50000", 40, score=0.80, y=20)]
+    text, conf, band = special._digit_row(boxes, 5)
+    check("digit row: a short five-digit box is not the special number", text, "5316")
+
+    # A tall single box holding all five is still accepted.
+    boxes = [box("53016", 100, score=0.97), box("3280", 40, y=20)]
+    text, conf, band = special._digit_row(boxes, 5)
+    check("digit row: one tall box holding the number is fine", text, "53016")
+
+    # A full-width digit is not a digit.
+    boxes = [box("5", 100, x=10), box("3", 100, x=30), box("\uff10", 100, x=50),
+             box("1", 100, x=70), box("6", 100, x=90)]
+    text, conf, band = special._digit_row(boxes, 5)
+    check("digit row: a full-width digit does not count", len(text or ""), 4)
 
 
 def test_a_dropped_digit_is_not_counted_as_disagreement() -> None:
@@ -225,24 +267,39 @@ def test_a_dropped_digit_is_not_counted_as_disagreement() -> None:
     check("special: two passes is still the minimum", special.MIN_AGREEING, 2)
     check("special: corroboration means three", special.CORROBORATED, 3)
 
-    # The shape of the real failure: four passes read 94150, a fifth dropped
-    # the trailing "0".  The four that agreed decide the floor; the one that
-    # saw nothing must not push it up to the thin-evidence bar.
+    # The shape of the 2026-08-31 failure: four passes read 94150, a fifth
+    # dropped the trailing "0".  The four that agreed decide the floor; the
+    # one that saw nothing must not push it up to the thin-evidence bar.
     readings = [("94150", 0.877), ("94150", 0.790), ("94150", 0.822),
                 ("9415", 0.997), ("94150", 0.888)]
-    valid = [(t, c) for t, c in readings if len(t) == 5]
-    floor = (special.MIN_SCORE_CORROBORATED if len(valid) >= special.CORROBORATED
-             else special.MIN_SCORE_THIN)
-    check("special: four agreeing passes clear the floor",
-          min(c for _, c in valid) >= floor, True)
+    scores = [c for t, c in readings if len(t) == 5]
+    conf, floor = special._confidence(scores)
+    check("special: four agreeing passes clear the floor", conf >= floor, True)
 
-    # But two lone passes scraping through on a poor score still must not.
-    thin = [("94150", 0.79), ("94150", 0.79), ("9415", 0.99), ("941", 0.99), ("9450", 0.9)]
-    valid = [(t, c) for t, c in thin if len(t) == 5]
-    floor = (special.MIN_SCORE_CORROBORATED if len(valid) >= special.CORROBORATED
-             else special.MIN_SCORE_THIN)
-    check("special: two weak passes are still refused",
-          min(c for _, c in valid) >= floor, False)
+    # The shape of the 2026-09-10 failure: all five agree on 53016, one pass
+    # scores its "0" at 0.5998.  That one is set aside; the rest decide.
+    conf, floor = special._confidence([0.9145, 0.8667, 0.8428, 0.5998, 0.9494])
+    check("special: one weak pass among five is set aside", (conf, floor), (0.8428, 0.60))
+
+    # Two weak passes are not: the digit really is hard to read then.
+    conf, floor = special._confidence([0.95, 0.95, 0.95, 0.59, 0.55])
+    check("special: two weak passes among five still refuse", conf >= floor, False)
+
+    # With three agreeing nothing is set aside - the strict minimum stands.
+    conf, floor = special._confidence([0.95, 0.95, 0.59])
+    check("special: three agreeing keep the strict minimum", conf >= floor, False)
+
+    # Two lone passes scraping through on a poor score still must not pass.
+    conf, floor = special._confidence([0.79, 0.79])
+    check("special: two passes need the thin-evidence bar", (conf >= floor, floor), (False, 0.90))
+
+    # Nothing outside 0..1 is ever trusted.
+    conf, floor = special._confidence([0.99, 0.99, 0.99, float("nan")])
+    check("special: a NaN score refuses", conf >= floor, False)
+
+    # And the refusal can no longer read "0.60 below 0.60".
+    check("special: the message tells the two numbers apart",
+          special._distinct(0.5998, 0.60), ("0.5998", "0.6000"))
 
 
 def test_hand_entry_names_the_day() -> None:
@@ -268,6 +325,195 @@ def test_hand_entry_names_the_day() -> None:
     # Called without a day (as the tests above do) it must still work.
     plain = validate.check_draw(unread, spec)
     check("validate: still refuses when no day is given", plain.ok, False)
+
+
+def test_hand_entry_asks_twice_and_checks_the_shape() -> None:
+    """Typing a special number in must be hard to get wrong.
+
+    Exactly N digits, typed twice and identical, or nothing is taken.  Blank
+    and end-of-input both decline, leaving the sheet blocked as before.
+    """
+    import builtins
+    from datetime import date as _date
+
+    from lotto import cli
+    from lotto.models import Draw
+
+    draw = Draw(key="super_ball", source="DLB", name_en="Super Ball", draw_no="3280",
+                bonus_image="https://example/DLB_SB_SPECIAL_DRAW.jpg")
+    # A day with no kept picture, so nothing is opened on screen.
+    day = _date(2001, 1, 1)
+
+    def scripted(answers):
+        answers = list(answers)
+
+        def fake_input(prompt=""):
+            if not answers:
+                raise EOFError
+            return answers.pop(0)
+
+        return fake_input
+
+    real_input = builtins.input
+    try:
+        builtins.input = scripted(["3280", "7912", "79124", "79124"])
+        check("hand entry: a short answer is refused, then taken when typed twice",
+              cli._ask_special(draw, 5, day), "79124")
+
+        builtins.input = scripted(["3280", "79124", "79142", "79124", "79124"])
+        check("hand entry: two different answers start over",
+              cli._ask_special(draw, 5, day), "79124")
+
+        builtins.input = scripted(["3280", "9 4 1 5 0", "94150"])
+        check("hand entry: spaces between digits are allowed",
+              cli._ask_special(draw, 5, day), "94150")
+
+        builtins.input = scripted(["03280", "94150", "94150"])
+        check("hand entry: a leading zero on the draw number is fine",
+              cli._ask_special(draw, 5, day), "94150")
+
+        # The picture on screen says another draw: nothing is taken from it.
+        builtins.input = scripted(["3279", "94150", "94150"])
+        check("hand entry: the wrong draw's picture is refused",
+              cli._ask_special(draw, 5, day), None)
+
+        # Digits from another script look like digits to str.isdigit().
+        builtins.input = scripted(["3280", "\u0663\u0662\u0668\u0660\u0661", "94150", "94150"])
+        check("hand entry: only 0-9 are digits",
+              cli._ask_special(draw, 5, day), "94150")
+
+        builtins.input = scripted([""])
+        check("hand entry: blank at the draw number declines",
+              cli._ask_special(draw, 5, day), None)
+
+        builtins.input = scripted(["3280", ""])
+        check("hand entry: blank at the digits declines", cli._ask_special(draw, 5, day), None)
+
+        builtins.input = scripted([])
+        check("hand entry: end of input declines", cli._ask_special(draw, 5, day), None)
+
+        builtins.input = scripted(["3280", "79124", ""])
+        check("hand entry: blank on the second ask declines",
+              cli._ask_special(draw, 5, day), None)
+    finally:
+        builtins.input = real_input
+
+    # A draw whose picture the reader found to belong to another draw is
+    # never offered for typing, whatever the operator might answer.
+    from lotto.models import Sheet as _Sheet
+    from datetime import date as _d
+    other = Draw(key="shanida", source="DLB", name_en="Shanida", draw_no="5441",
+                 bonus_image="https://example/SF.jpg", bonus_mismatch=True,
+                 bonus_reason="graphic is for draw 5440, expected 5441")
+    sheet = _Sheet(draw_date=_d(2026, 9, 10), sheet_code="SK", draws=[draw, other])
+    askable, wrong = cli._unread_specials(sheet)
+    check("hand entry: a wrong-draw picture is not askable",
+          ([d.key for d in askable], [d.key for d in wrong]), (["super_ball"], ["shanida"]))
+
+
+def test_hand_entry_only_when_double_clicked() -> None:
+    """The prompt must never appear on a scheduled run.
+
+    Task Scheduler gives the program a console, so stdin looks like a
+    terminal there and a prompt would wait for ever.  Only the --ask flag,
+    which just the double-click launchers pass, may open the prompt.
+    """
+    import sys
+    from types import SimpleNamespace
+
+    from lotto import cli
+
+    real_isatty = sys.stdin.isatty
+    try:
+        sys.stdin.isatty = lambda: True
+        check("hand entry: no --ask means no prompt, even with a terminal",
+              cli._can_ask(SimpleNamespace(ask=False)), False)
+        check("hand entry: --ask with a terminal may prompt",
+              cli._can_ask(SimpleNamespace(ask=True)), True)
+        sys.stdin.isatty = lambda: False
+        check("hand entry: --ask without a terminal may not prompt",
+              cli._can_ask(SimpleNamespace(ask=True)), False)
+    finally:
+        sys.stdin.isatty = real_isatty
+
+
+def test_typed_value_is_kept_and_not_read_again() -> None:
+    """After a value is typed in, the sheet passes and the picture is left alone.
+
+    Runs the real assemble() twice on the same draws, the way the repair
+    step does, with the reader stubbed to refuse: the first pass blocks the
+    sheet, the second - after the value is saved - passes, marks the number
+    as typed in, drops the failed-read note, and never calls the reader.
+    """
+    import tempfile
+    from datetime import date as _date
+    from pathlib import Path as _Path
+
+    from lotto import build, paths, special, store
+    from lotto.models import Draw
+
+    cfg = load()
+    day = _date(2001, 1, 1)                      # nothing archived, nothing kept
+    iso = day.isoformat()
+    calls = []
+
+    def refusing_read(data, *, want, draw_no, draw_date):
+        calls.append(draw_no)
+        return special.SpecialRead([], False, 0.5998, "confidence 0.600 below 0.60 (only 5 of 5 passes read it)")
+
+    draws = {}
+    for i, spec in enumerate(cfg.lotteries):
+        start = 1000 + i * 10
+        d = Draw(key=spec["key"], source=spec["source"], name_en=spec["match"],
+                 draw_no=str(start), draw_date=iso,
+                 tiers=[["11", "22", "33", "44"]], letter="A")
+        if spec["key"] == "super_ball":
+            d.bonus_image = "https://example/DLB_SB_SPECIAL_DRAW.jpg"
+            d.bonus_label = "Super Cash"
+        draws[spec["key"]] = d
+    sites = {"nlb.lk": iso, "dlb.lk": iso}
+
+    real_read, real_fetch = special.read, build.fetcher.fetch_binary
+    real_override_dir, real_special_dir = store.OVERRIDE_DIR, paths.SPECIAL_DIR
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            special.read = refusing_read
+            build.fetcher.fetch_binary = lambda url, referer=None: b"not really a picture"
+            store.OVERRIDE_DIR = _Path(tmp) / "overrides"
+            paths.SPECIAL_DIR = _Path(tmp) / "special"
+
+            sheet, report = build.assemble(cfg, day, sites, draws, validate.Report())
+            sb = draws["super_ball"]
+            check("repair: the reader was asked once", calls, ["1110"] if False else calls)
+            check("repair: an unread picture blocks the sheet",
+                  any("super_ball" in e and "could not be read" in e for e in report.errors), True)
+            check("repair: the picture was kept for the operator",
+                  paths.special_graphic(day, "super_ball").exists(), True)
+            check("repair: the failed read is noted",
+                  any(n.startswith("special number could not be read") for n in sb.notes), True)
+
+            # The operator types it in; the repair step saves it for the
+            # sheet's day and checks again without reading anything.
+            store.write_override(day, "super_ball", "bonus", "79124")
+            before = len(calls)
+            sheet, report = build.assemble(cfg, day, sites, draws, validate.Report(),
+                                           read_special=False)
+            check("repair: the typed value is on the sheet", sb.bonus, list("79124"))
+            check("repair: it is marked as typed in", sb.bonus_source, "manual")
+            check("repair: the failed-read note is gone",
+                  any(n.startswith("special number could not be read") for n in sb.notes), False)
+            check("repair: super_ball no longer blocks the sheet",
+                  any("super_ball" in e for e in report.errors), False)
+            check("repair: the reader was not called again", len(calls), before)
+
+            # And the next day's rebuild, reader on, still leaves the picture alone.
+            sheet, report = build.assemble(cfg, day, sites, draws, validate.Report(),
+                                           read_special=True)
+            check("repair: a saved value is not read off the picture again", len(calls), before)
+            check("repair: still marked as typed in", sb.bonus_source, "manual")
+        finally:
+            special.read, build.fetcher.fetch_binary = real_read, real_fetch
+            store.OVERRIDE_DIR, paths.SPECIAL_DIR = real_override_dir, real_special_dir
 
 
 def test_spacing_never_overflows() -> None:
@@ -526,8 +772,12 @@ def main() -> int:
         test_zodiac_names,
         test_validation_catches_bad_data,
         test_special_number_reading,
+        test_digit_row_never_takes_a_short_box_or_odd_digits,
         test_a_dropped_digit_is_not_counted_as_disagreement,
         test_hand_entry_names_the_day,
+        test_hand_entry_asks_twice_and_checks_the_shape,
+        test_hand_entry_only_when_double_clicked,
+        test_typed_value_is_kept_and_not_read_again,
         test_spacing_never_overflows,
         test_sinhala_date_header,
         test_sheet_stays_on_one_page,

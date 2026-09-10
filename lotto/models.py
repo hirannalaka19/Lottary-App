@@ -23,6 +23,8 @@ class Draw:
     bonus: list[str] = field(default_factory=list)         # small digits printed under the numbers
     bonus_source: str | None = None         # "html", "image", "manual"
     bonus_image: str | None = None          # URL of the DLB special-draw graphic
+    bonus_reason: str | None = None         # why the graphic could not be read, if it could not
+    bonus_mismatch: bool = False            # the graphic belongs to another draw or day
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:

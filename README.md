@@ -108,8 +108,9 @@ plain-English message and **no PDF**, so a wrong sheet cannot reach the printer.
    name; if that name is not recognised the app stops and tells you the exact
    file name to add.
 
-Everything the app read is also written to `data\archive\<date>.json`, and every
-run is logged in `logs\`.
+Everything the app read is also written to `data\archive\<date>.json`, the
+special-number graphics are kept in `data\special\`, and every run is logged in
+`logs\`.
 
 ---
 
@@ -118,8 +119,9 @@ run is logged in `logs\`.
 Super Ball and Shanida publish their five-digit special number as a graphic.
 The app reads it offline (no internet service involved) and only accepts it if:
 
-* the picture is read at three sizes and at least two of them produce exactly
-  five digits,
+* the picture is read five ways — at three sizes, in grey, and with the white
+  digit box cut out and set on a white margin — and at least two of those
+  produce exactly five digits,
 * every reading that produced five digits agrees with the others, **and**
 * the draw number and date printed on the graphic itself match the draw being
   built.
@@ -130,17 +132,38 @@ the app can prove it is looking at the right day's picture.
 A reading with the wrong number of digits is thrown away rather than treated as
 an alternative answer. This matters: on 24 August the detector dropped the
 middle "0" out of **92095** whenever the picture was enlarged past about 1.5x,
-and reported 99.9% confidence on the wrong five-... four-digit answer, while the
-correct reading scored only 72%. Agreement between readings is therefore trusted
-ahead of the recogniser's own score — a reading all three sizes agree on is
-accepted at 60%, one only some sizes produced needs 90%.
+and reported 99.9% confidence on the four-digit answer, while the correct
+reading scored only 72%. Agreement between readings is therefore trusted ahead
+of the recogniser's own score: a number three or more passes agree on is
+accepted at 60%, one only two passes produced needs 90%, and a pass that
+dropped a digit is not counted against the ones that read the number.
 
-If any of that fails, the sheet is not printed and you are told to type the
-number in:
+A round "0" is the digit the recogniser is least sure of — it draws its box
+too tight and clips the top and bottom of the ring. Two things deal with that.
+The cut-out pass gives the detector the box with room around it, and reads the
+same "0" at 97% that the full picture reads at 60–79%. And when four or more
+passes agree on the number, the single weakest pass is set aside before the
+floor is applied, so one low score cannot veto the rest. Two weak passes are
+never set aside — then the digit really is hard to read, and the sheet is not
+printed.
+
+Every graphic is kept in `data\special\`, so it can be shown to you, and so
+any that gives trouble can be added to the tests.
+
+If the number still cannot be read and you started the program by
+double-clicking, it opens the picture and asks you to type the number in: the
+draw number printed on it first, then the five digits, twice. What you type is
+saved for that day and the sheet prints in the same run. The prompt never opens
+a picture that names a different draw or day — the site has been known to leave
+the previous day's picture up — and it refuses a draw number that is not this
+draw's, so the wrong picture cannot be copied from.
+
+The scheduled run cannot ask, so it leaves the sheet unprinted. Type the number
+in afterwards, naming the day:
 
 ```
-run.bat fix super_ball bonus 89512
-run.bat
+run.bat fix super_ball bonus <digits> --date <date>
+run.bat --date <date>
 ```
 
 ---
@@ -229,7 +252,7 @@ pictures that get copied in afterwards.
 |---|---|
 | *"is showing results for … not …"* | The draw is not published yet. Use `run.bat --wait`. |
 | *"draw number is the same as …"* | The website has not refreshed. Try again later. |
-| *"special number could not be read"* | Type it in with `run.bat fix …`. |
+| *"special number could not be read"* | When double-clicked, the program opens the picture and asks you to type the number. After a scheduled run, type it in with `run.bat fix <lottery> bonus <digits> --date <date>`. |
 | *"Unrecognised zodiac sign 'x.png'"* | DLB used a new picture name; add it to `_ALIASES` in `lotto\zodiac.py`. |
 | *"was not found on the … website"* | The site renamed a lottery; update its `match` in `config.yaml`. |
 | *"No Microsoft Edge or Google Chrome"* | Install one, or set `LOTTO_BROWSER` to the browser's .exe. |

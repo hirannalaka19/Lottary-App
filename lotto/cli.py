@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import build, config, pdf, render, store
+from . import build, config, pdf, render, store, validate
 from .models import Sheet
 
 from .paths import LOG_DIR, ensure_folders
@@ -138,12 +138,16 @@ def _print_table(sheet: Sheet) -> None:
     print()
 
 
-def _report(report, force: bool) -> bool:
-    """Show the validation result; return True if we may print."""
+def _list_problems(report) -> None:
     for w in report.warnings:
         logging.warning("check: %s", w)
     for e in report.errors:
         logging.error("PROBLEM: %s", e)
+
+
+def _report(report, force: bool) -> bool:
+    """Show the validation result; return True if we may print."""
+    _list_problems(report)
 
     if report.ok:
         logging.info("all checks passed")
@@ -176,6 +180,149 @@ def _write_outputs(sheet: Sheet, cfg: config.Config, warnings, make_pdf: bool) -
     return pdf_path
 
 
+def _can_ask(args) -> bool:
+    """May we stop and ask the person at the keyboard?
+
+    Only when the program was double-clicked (which passes --ask) AND a
+    keyboard is really there.  isatty() on its own is not enough: Task
+    Scheduler gives the program it starts a console, so stdin looks like a
+    terminal there and input() would sit waiting for a person who never
+    comes, until the task is killed.  Scheduled runs never pass --ask, and
+    that is what keeps them quiet.
+    """
+    return bool(getattr(args, "ask", False)) and bool(sys.stdin) and sys.stdin.isatty()
+
+
+def _unread_specials(sheet: Sheet) -> tuple[list, list]:
+    """Split the draws whose special-number graphic could not be read into
+    those worth asking about and those that must not be typed from.
+
+    The second kind is a graphic the reader could read but which names a
+    different draw or day - the site has linked the wrong picture.  Opening
+    it and inviting the operator to copy its digits would print the wrong
+    draw's number, so it is left blocked and explained instead.
+    """
+    unread = [d for d in sheet.draws if d.bonus_image and not d.bonus]
+    askable = [d for d in unread if not d.bonus_mismatch]
+    wrong_picture = [d for d in unread if d.bonus_mismatch]
+    return askable, wrong_picture
+
+
+def _plain_digits(text: str) -> bool:
+    """Only 0-9.  str.isdigit() also accepts other scripts' digits and the
+    full-width ones, and those would be printed as typed."""
+    return bool(text) and all(c in "0123456789" for c in text)
+
+
+def _ask_special(draw, want: int, target: date) -> str | None:
+    """Ask for one special number.  Returns the digits, or None to leave it.
+
+    The operator is not told what the reader thought it saw, or how sure it
+    was.  Every failure so far has been a round "0" the reader was unsure
+    of, and a person primed with a guess tends to see the guess.  They must
+    read the picture.
+    """
+    import os
+
+    from .paths import special_graphic
+
+    picture = special_graphic(target, draw.key)
+    print()
+    print("  {} draw {} for {} publishes its special number only as a".format(
+        draw.name_en or draw.key, draw.draw_no, _describe(target)))
+    print("  picture, and the program could not read it with certainty.")
+    print()
+    if picture.exists():
+        try:
+            os.startfile(str(picture))  # noqa: S606 - the operator must see it
+            print("  The picture is opening in a window now. Read the {} large "
+                  "digits from it.".format(want))
+        except OSError:
+            print("  Open this picture and read the {} large digits from it:".format(want))
+        print("    {}".format(picture))
+    else:
+        print("  Open the picture on dlb.lk and read the {} large digits from it:".format(want))
+        print("    {}".format(draw.bonus_image))
+    print()
+    print("  Leave any answer blank and press Enter to skip. The sheet will then not be printed.")
+    print()
+
+    # First the draw number the picture itself prints, top right.  It has to
+    # be this draw's: the site has been known to link the previous day's
+    # picture, and the reader refuses those - a person must too.  It also
+    # makes sure the picture actually being looked at is the one that opened.
+    try:
+        printed = input("  First, the draw number printed on the picture: ").replace(" ", "").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return None
+    if not printed:
+        return None
+    if not _plain_digits(printed) or printed.lstrip("0") != str(draw.draw_no).lstrip("0"):
+        print("  That picture says draw {}, but this is draw {}. It is not the right "
+              "picture, so nothing will be taken from it.".format(printed, draw.draw_no))
+        return None
+
+    while True:
+        try:
+            first = input("  Now the {} digits: ".format(want)).replace(" ", "").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if not first:
+            return None
+        if not (_plain_digits(first) and len(first) == want):
+            print("  '{}' is not {} digits. Look at the picture again.".format(first, want))
+            continue
+        # Typed twice, blind, because a slip here prints a wrong number - the
+        # one thing the reader exists to prevent.  A yes/no question gets
+        # answered without looking; typing it again means reading it again.
+        try:
+            again = input("  Type them once more, to be sure: ").replace(" ", "").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if again == first:
+            return first
+        print("  Those two are not the same, so neither is trusted. Start again from the picture.")
+
+
+def _repair_specials(cfg, target, site_dates, draws, scraped, sheet, report):
+    """Offer to type in any special number that could not be read, then
+    check the sheet again from the scrape already in hand."""
+    askable, wrong_picture = _unread_specials(sheet)
+    for draw in wrong_picture:
+        print()
+        print("  {} draw {}: the picture dlb.lk has linked is not this draw's ({}).".format(
+            draw.name_en or draw.key, draw.draw_no, draw.bonus_reason))
+        print("  Nothing can be typed in from it. Try again later, once the site has "
+              "put the right picture up.")
+    if not askable:
+        return sheet, report, False
+
+    specs = {s["key"]: s for s in cfg.lotteries}
+    entered = 0
+    for draw in askable:
+        want, _ = validate._expected_bonus(specs[draw.key].get("expect", {}).get("bonus", 0))
+        digits = _ask_special(draw, want, target)
+        if digits is None:
+            print("  Left blank - {} stays unread.".format(draw.name_en or draw.key))
+            continue
+        # Saved against the sheet's day, not today's, so a rebuild finds it.
+        store.write_override(target, draw.key, "bonus", digits)
+        print("  Saved for {}. The sheet will record it as typed in by hand.".format(
+            target.isoformat()))
+        entered += 1
+
+    if not entered:
+        return sheet, report, False
+    # Everything that could be read was read on the first pass, so the
+    # graphics are not fetched or read again here - a lottery the operator
+    # skipped simply keeps its error.
+    sheet, report = build.assemble(cfg, target, site_dates, draws, scraped, read_special=False)
+    return sheet, report, True
+
+
 def cmd_run(args, cfg: config.Config) -> int:
     target = _target_date(args, cfg)
     logging.info("building the sheet for %s (%s)", target.isoformat(), _describe(target))
@@ -183,14 +330,15 @@ def cmd_run(args, cfg: config.Config) -> int:
     attempts = int(cfg.retry.get("attempts", 1)) if args.wait else 1
     wait = int(cfg.retry.get("wait_seconds", 120))
 
-    sheet = None
-    report = None
+    sheet = report = None
+    site_dates = draws = scraped = None
+    not_published = False
     for attempt in range(1, attempts + 1):
-        sheet, report = build.build(
-            cfg,
-            target,
-            double_check=not args.no_double_check,
-            read_special=not args.no_ocr,
+        site_dates, draws, scraped = build.scrape(
+            cfg, target, double_check=not args.no_double_check
+        )
+        sheet, report = build.assemble(
+            cfg, target, site_dates, draws, scraped, read_special=not args.no_ocr
         )
         not_published = any(
             "not published yet" in e or "has not updated yet" in e for e in report.errors
@@ -207,6 +355,21 @@ def cmd_run(args, cfg: config.Config) -> int:
         time.sleep(wait)
 
     _print_table(sheet)
+
+    # The results are up but a special number could not be read: ask the
+    # person who double-clicked, rather than send them off to type a command.
+    # Never while the results are still not published - there is nothing to
+    # read yet - and never on a scheduled run, where nobody is there.  What
+    # went wrong is shown first, so the reason the picture was refused is in
+    # front of them before they are asked for anything.
+    if not report.ok and not not_published and _can_ask(args):
+        _list_problems(report)
+        sheet, report, entered = _repair_specials(
+            cfg, target, site_dates, draws, scraped, sheet, report
+        )
+        if entered:
+            _print_table(sheet)
+
     if not _report(report, args.force):
         return 2
 

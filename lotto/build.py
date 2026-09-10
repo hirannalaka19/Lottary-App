@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from datetime import date, datetime
 
-from . import dlb, fetcher, nlb, special, store, validate
+from . import dlb, fetcher, nlb, paths, special, store, validate
 from .config import Config
 from .models import Draw, Sheet
 
@@ -58,16 +58,41 @@ def _pad(draw: Draw, width: int) -> None:
         draw.super_number = draw.super_number.zfill(width)
 
 
-def _resolve_special(draw: Draw, want: int) -> None:
+def _resolve_special(draw: Draw, want: int, target: date) -> None:
     """Read the DLB special-number graphic, if this draw has one."""
     if not draw.bonus_image or draw.bonus:
         return
     log.info("reading special number for %s from %s", draw.key, draw.bonus_image)
+
+    # The picture is kept where the operator can be shown it if the read
+    # fails.  It is filed under the day printed on the site, not the day being
+    # built: the two only differ when the site has not updated yet, and then
+    # the picture must not be labelled as today's.  Any copy from an earlier
+    # run goes first, so a failed download cannot leave a stale one behind.
+    # Nothing ever reads the file back to decide a number - it is there for
+    # people, and for the tests, only.
+    try:
+        day = date.fromisoformat(draw.draw_date) if draw.draw_date else target
+        kept = paths.special_graphic(day, draw.key)
+        kept.unlink(missing_ok=True)
+    except (OSError, ValueError) as exc:
+        log.warning("could not clear the old copy of the %s graphic: %s", draw.key, exc)
+        kept = None
+
     try:
         data = fetcher.fetch_binary(draw.bonus_image, referer="https://www.dlb.lk/")
     except Exception as exc:  # noqa: BLE001
         draw.notes.append("could not download the special-number graphic: {}".format(exc))
         return
+
+    if kept is not None:
+        try:
+            paths.SPECIAL_DIR.mkdir(parents=True, exist_ok=True)
+            kept.write_bytes(data)
+        except OSError as exc:
+            # Only worth a line in the log: a disk hiccup must not end up
+            # printed in red on the public sheet.
+            log.warning("could not keep a copy of the %s graphic: %s", draw.key, exc)
 
     result = special.read(
         data, want=want, draw_no=draw.draw_no, draw_date=draw.draw_date
@@ -82,17 +107,29 @@ def _resolve_special(draw: Draw, want: int) -> None:
             result.confidence,
         )
     else:
+        # Also logged here, because the note is dropped once a value is typed
+        # in, and the run log should still say why the picture was not read.
+        log.info("%s special number not read: %s", draw.key, result.reason)
         draw.notes.append("special number could not be read: {}".format(result.reason))
+        # Kept on the draw as well, so that the offer to type the number in
+        # can tell a picture that was hard to read from one that belongs to
+        # a different draw altogether - the latter must never be typed from.
+        draw.bonus_reason = result.reason
+        draw.bonus_mismatch = result.mismatch
 
 
-def build(
+def scrape(
     cfg: Config,
     target: date,
     *,
     double_check: bool = True,
-    read_special: bool = True,
-) -> tuple[Sheet, validate.Report]:
-    """Scrape, verify, and assemble the sheet for *target*."""
+) -> tuple[dict, dict, validate.Report]:
+    """Read both websites -> (site dates, matched draws, report of the read).
+
+    This is the only part that touches the network.  Everything after it -
+    reading the graphics, applying typed-in values, checking - is done by
+    assemble(), which can be run again on the same scrape.
+    """
     site_dates, rows = _scrape()
     draws = _match(rows, cfg.lotteries)
 
@@ -117,6 +154,28 @@ def build(
             for diff in validate.compare(draws, draws2):
                 report.error("the website changed between two reads -> {}".format(diff))
 
+    return site_dates, draws, report
+
+
+def assemble(
+    cfg: Config,
+    target: date,
+    site_dates: dict,
+    draws: dict,
+    scraped: validate.Report,
+    *,
+    read_special: bool = True,
+) -> tuple[Sheet, validate.Report]:
+    """Finish the sheet from a scrape already in hand: graphics, typed-in
+    values, padding, and every check.
+
+    Safe to run a second time on the same draws once a value has been typed
+    in: nothing is fetched, a number already read is not read again, and the
+    checks are simply made afresh.  That is deliberately the same path a
+    rebuild the next day takes, so the two cannot come apart.
+    """
+    report = validate.Report(list(scraped.errors), list(scraped.warnings))
+
     # Manual corrections take priority over anything scraped.
     overrides = store.load_overrides(target)
 
@@ -124,8 +183,12 @@ def build(
     for key, draw in draws.items():
         spec = specs[key]
         want_bonus, _ = validate._expected_bonus(spec.get("expect", {}).get("bonus", 0))
-        if read_special and want_bonus:
-            _resolve_special(draw, want_bonus)
+        # A number the operator has already typed in wins outright, so there
+        # is no point downloading the graphic and reading it again - and a
+        # failed read would only add a warning about a value we already have.
+        typed_in = "bonus" in overrides.get(key, {})
+        if read_special and want_bonus and not typed_in:
+            _resolve_special(draw, want_bonus, target)
         if key in overrides:
             store.apply_overrides(draw, overrides[key])
         _pad(draw, int(spec.get("pad", 1)))
@@ -141,3 +204,15 @@ def build(
         generated_at=datetime.now().isoformat(timespec="seconds"),
     )
     return sheet, report
+
+
+def build(
+    cfg: Config,
+    target: date,
+    *,
+    double_check: bool = True,
+    read_special: bool = True,
+) -> tuple[Sheet, validate.Report]:
+    """Scrape, verify, and assemble the sheet for *target*."""
+    site_dates, draws, scraped = scrape(cfg, target, double_check=double_check)
+    return assemble(cfg, target, site_dates, draws, scraped, read_special=read_special)

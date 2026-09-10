@@ -104,13 +104,29 @@ def apply_overrides(draw: Draw, values: dict) -> None:
     """Apply one lottery's overrides onto a scraped draw."""
     for field, value in values.items():
         if field == "bonus":
-            digits = [c for c in str(value) if c.isdigit()] if isinstance(value, str) else list(value)
-            draw.bonus = [str(d) for d in digits]
+            # Plain 0-9 only.  isdigit() would also let through full-width
+            # and other scripts' digits, which would then be printed.
+            raw = "".join(str(v) for v in value) if isinstance(value, (list, tuple)) else str(value or "")
+            draw.bonus = [c for c in raw if c in "0123456789"]
             draw.bonus_source = "manual"
             draw.bonus_label = draw.bonus_label or "Special"
+            # A failed read's note - or a failed download's - would otherwise
+            # be printed in red under the table.  The typed value has replaced
+            # it, and the sheet already records that the number was entered
+            # by hand.
+            stale = ("special number could not be read", "could not download the special-number")
+            draw.notes = [n for n in draw.notes if not n.startswith(stale)]
         elif field == "tiers":
             draw.tiers = [[str(n) for n in tier] for tier in value]
-            draw.notes.append("main numbers entered by hand")
+            _note(draw, "main numbers entered by hand")
         else:
             setattr(draw, field, str(value) if value is not None else None)
-            draw.notes.append(f"{field} entered by hand")
+            _note(draw, f"{field} entered by hand")
+
+
+def _note(draw: Draw, text: str) -> None:
+    """Add a note once.  Overrides can be applied to the same draw twice in
+    one run - once on the first pass and again after a value is typed in -
+    and the sheet should not say "entered by hand" twice for it."""
+    if text not in draw.notes:
+        draw.notes.append(text)

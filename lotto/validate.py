@@ -134,7 +134,9 @@ def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
             )
         )
     for d in draw.bonus:
-        if not re.fullmatch(r"\d", d):
+        # [0-9] and not \d: this is the last check before the sheet is
+        # rendered, and \d would pass a full-width or other script's digit.
+        if not re.fullmatch(r"[0-9]", d):
             r.error("{}: bonus value {!r} is not a single digit".format(where, d))
 
     if draw.bonus_image and not draw.bonus:

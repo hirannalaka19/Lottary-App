@@ -56,6 +56,10 @@ the evening, so the task keeps retrying until both websites have
 published, then writes the PDF. If the results turn up later or earlier
 where you are, open that file and change the time near the top.
 
+If you make a task of your own instead, give it the arguments
+"run --wait". A task that starts the .exe with no arguments gets the
+double-click behaviour, and will sit waiting for someone to press a key.
+
 
 IF SOMETHING IS WRONG
 ---------------------
@@ -71,10 +75,17 @@ a message instead of a wrong page. The common ones:
 
   "special number could not be read"
         Super Ball and Shanida publish their 5-digit special number
-        only inside a picture. If it could not be read, type it in:
+        only inside a picture. When you have double-clicked the program
+        it opens that picture and asks you to type the number: first
+        the draw number printed on it, then the 5 digits, twice. Check
+        that the draw number and date on the picture are the day you
+        are building before you type anything.
 
-            LotteryResultsSheet.exe fix super_ball bonus 89512
-            LotteryResultsSheet.exe
+        The scheduled run cannot ask, so it leaves the sheet unprinted.
+        Type the number in afterwards, giving the day:
+
+            LotteryResultsSheet.exe fix super_ball bonus <digits> --date <date>
+            LotteryResultsSheet.exe --date <date>
 
   "No Microsoft Edge or Google Chrome installation was found"
         Install Edge or Chrome on this PC.
@@ -91,7 +102,7 @@ Open a Command Prompt in this folder and use:
     LotteryResultsSheet.exe show                show numbers, no PDF
     LotteryResultsSheet.exe --date 2026-08-22   a particular day
     LotteryResultsSheet.exe reprint 2026-08-22  rebuild an old PDF
-    LotteryResultsSheet.exe fix <lottery> <field> <value>
+    LotteryResultsSheet.exe fix <lottery> <field> <value> --date <date>
 
 
 CHANGING THE SHEET
@@ -110,6 +121,7 @@ FOLDERS
     out\            the PDFs and HTML sheets
     data\archive\   every day's results, kept as JSON
     data\overrides\ values you typed in by hand
+    data\special\   the special-number pictures, one per draw
     logs\           one log per day
     assets\zodiac\  the zodiac pictures
     _internal\      the program itself - do not touch
