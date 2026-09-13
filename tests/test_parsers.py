@@ -112,6 +112,12 @@ def test_zodiac_names() -> None:
         if not zodiac.sinhala(sign):
             failures.append("zodiac: no Sinhala name for {}".format(sign))
     check("zodiac: DLB file name", zodiac.from_image_url("/x/1483600391vushchika.png"), "SCORPIO")
+    # Seen live on 2026-09-13: DLB's own spelling for Taurus varies by draw -
+    # this one drops the 'r' and uses 'w' for 'v', same pattern as the
+    # 'vushabha' spelling already registered, confirmed against the picture
+    # itself (a bull's head).
+    check("zodiac: DLB file name, a Taurus spelling variant",
+          zodiac.from_image_url("/x/1483600158wushaba.png"), "TAURUS")
     check("zodiac: NLB English name", zodiac.canonical("LEO"), "LEO")
     try:
         zodiac.canonical("not-a-sign")

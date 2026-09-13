@@ -54,7 +54,7 @@ def _alias(sign: str, *spellings: str) -> None:
 
 _alias("ARIES", "aries", "mesha", "mesa", "meshaya", "mes")
 _alias("TAURUS", "taurus", "vrushabha", "vushabha", "vrishabha", "vurshabha",
-       "vrushaba", "wrushabha", "vrusabha")
+       "vrushaba", "wrushabha", "vrusabha", "wushaba")
 _alias("GEMINI", "gemini", "mithuna", "mithun", "mituna")
 _alias("CANCER", "cancer", "kataka", "katak", "kataka")
 _alias("LEO", "leo", "sinha", "sinhaya", "singha")
