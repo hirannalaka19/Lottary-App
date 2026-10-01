@@ -1,7 +1,8 @@
-"""Read the DLB 'Super Cash' special number out of its published graphic.
+"""Read the DLB special numbers out of their published graphics.
 
-Super Ball and Shanida print a 5-digit special number only inside a JPEG,
-so it has to be read optically.  Because a wrong number on the sheet is
+Super Ball and Shanida print a 5-digit special number only inside a JPEG, and
+Waasi prints two - a 6-digit E-Bike number above a 5-digit Rs. 25,000 number -
+so they have to be read optically.  Because a wrong number on the sheet is
 unacceptable, this module never guesses:
 
   * the digits must be read identically by at least two independent passes
@@ -10,7 +11,8 @@ unacceptable, this module never guesses:
     fewer passes agreed,
   * the draw number and date printed on the graphic must match the draw
     we scraped from the site,
-  * the expected count of digits must be produced.
+  * the expected count of numbers, each with its expected count of digits,
+    must be produced.
 
 If any of that fails the value is returned as unresolved and the caller
 asks for it to be typed in by hand.
@@ -20,7 +22,8 @@ from __future__ import annotations
 import io
 import logging
 import re
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +52,8 @@ READ_IN_GREY = True
 # the same detector draws a full box round the "0", and the three weak zeros
 # above then score 0.97 instead of 0.60-0.79.  The margin matters: a tight
 # crop mis-reads a "1" as a "7", so it is kept generous and this stays one
-# pass among several, never a majority on its own.
+# pass among several, never a majority on its own.  A graphic with two
+# numbers gets two crops, read separately.
 CROP_MARGIN = 40
 
 # Every graphic collected so far has been read by all of these passes and
@@ -89,7 +93,7 @@ SET_ASIDE_FROM = 4
 
 @dataclass
 class SpecialRead:
-    digits: list[str]
+    digits: list[str]                  # every digit, first number then the next
     ok: bool
     confidence: float                  # the score the decision was made on
     reason: str = ""
@@ -97,6 +101,7 @@ class SpecialRead:
     saw_date: str | None = None
     mismatch: bool = False             # the graphic belongs to another draw or day
     weakest: float = 0.0               # the lowest score any agreeing pass gave
+    groups: list[int] = field(default_factory=list)   # how many digits in each number
 
 
 _ocr = None
@@ -121,6 +126,13 @@ def available() -> bool:
     return _engine() is not None
 
 
+def _wants(want: int | Sequence[int]) -> list[int]:
+    """One number of *want* digits, or several numbers of the given sizes."""
+    if isinstance(want, int):
+        return [want]
+    return [int(w) for w in want]
+
+
 def _boxes(result):
     """Normalise RapidOCR output to (text, x, y, height, score)."""
     out = []
@@ -139,44 +151,72 @@ def _boxes(result):
     return out
 
 
-def _digit_row(boxes, want: int):
-    """Find the horizontal band holding the big special-number digits.
-
-    Returns (text, confidence, the boxes the text was built from).  The caller
-    needs those boxes so that the same digits are not then mistaken for the
-    draw number printed elsewhere on the picture.
+def _bands(boxes) -> list[list[dict]]:
+    """Group the big digits into the horizontal bands they sit on, top first.
 
     Only the plain digits 0-9 count.  Python's \\d also matches the full-width
     digits the recogniser occasionally emits for this typeface, and one of
     those would pass the digit count and be printed looking wrong.
+
+    The special numbers are set far larger than any other digits on the
+    graphic, so only boxes at least 60% as tall as the tallest are kept, and
+    boxes sharing a baseline form one band.
     """
     digits = [b for b in boxes if re.fullmatch(r"[0-9]+", b["text"]) and b["h"] > 0]
     if not digits:
-        return None, 0.0, []
+        return []
+    tallest = max(b["h"] for b in digits)
+    tall = sorted((b for b in digits if b["h"] >= tallest * 0.6), key=lambda b: b["y"])
 
-    # The special number is set far larger than any other digits on the graphic.
-    digits.sort(key=lambda b: -b["h"])
-    tallest = digits[0]["h"]
-    band = [b for b in digits if b["h"] >= tallest * 0.6]
+    bands: list[list[dict]] = []
+    for b in tall:
+        if bands and abs(b["y"] - bands[-1][0]["y"]) <= tallest * 0.6:
+            bands[-1].append(b)
+        else:
+            bands.append([b])
+    for band in bands:
+        band.sort(key=lambda b: b["x"])
+    return bands
 
-    # Keep only the boxes that sit on the same baseline as the tallest one.
-    anchor = digits[0]["y"]
-    band = [b for b in band if abs(b["y"] - anchor) <= tallest * 0.6]
-    band.sort(key=lambda b: b["x"])
 
+def _read_band(band: list[dict], want: int):
+    """(text, confidence, boxes used) for one band of digit boxes."""
     text = "".join(b["text"] for b in band)
     conf = min((b["score"] for b in band), default=0.0)
-
     if len(text) != want:
-        # Sometimes a single box holds the whole number.  It must be one of
-        # the tall boxes, though: on a damaged picture the "Rs. 50,000/-"
+        # Sometimes a single box holds the whole number.  It is one of the
+        # tall boxes by construction - on a damaged picture the "Rs. 50,000/-"
         # prize line was once returned as "50000", and because that text is
         # the same on every graphic, several passes fell back to it at once
-        # and agreed on it.  A short box is never the special number.
-        whole = [b for b in digits if len(b["text"]) == want and b["h"] >= tallest * 0.6]
+        # and agreed on it.  Only the band's own boxes are considered here.
+        whole = [b for b in band if len(b["text"]) == want]
         if whole:
             return whole[0]["text"], whole[0]["score"], [whole[0]]
     return text, conf, band
+
+
+def _digit_rows(boxes, wants: list[int]):
+    """Read every expected number off one pass over the picture.
+
+    Returns a list of (text, confidence, boxes) - one per wanted number, top
+    to bottom - or None when the picture shows fewer bands of big digits than
+    that, which means the detector lost one and nothing from this pass can be
+    trusted.  More bands than wanted is different: the draw-number pill on
+    the Waasi graphic is only just too short to count as big digits, so on
+    some day it will.  Then the tallest bands are the numbers - the pill is
+    short, that is the whole reason it is borderline - and if that guess is
+    ever wrong, the digit counts and the agreement check refuse the pass.
+    """
+    bands = _bands(boxes)
+    if len(bands) < len(wants):
+        return None
+    if len(bands) > len(wants):
+        def typical_height(band):
+            heights = sorted(b["h"] for b in band)
+            return heights[len(heights) // 2]
+        bands = sorted(bands, key=typical_height, reverse=True)[:len(wants)]
+        bands.sort(key=lambda band: band[0]["y"])
+    return [_read_band(band, want) for band, want in zip(bands, wants)]
 
 
 def _meta(boxes, ignore=()) -> tuple[str | None, str | None]:
@@ -209,49 +249,110 @@ def _meta(boxes, ignore=()) -> tuple[str | None, str | None]:
     return draw, date
 
 
-def _digit_box(base):
-    """Find the white rounded box that holds the special number.
+# The digit boxes are pure white inside (every channel 245 or more, allowing
+# for JPEG), while the brightest background seen so far - the cream behind
+# the Waasi graphic's lettering - tops out around 240.
+_WHITE = 245
 
-    It is the widest near-white block in the lower right of the graphic, cut
-    into five equal cells by four faint pink rules.  Anything that does not
-    look exactly like that is not the box, and the crop pass is skipped -
-    the other passes then decide on their own, as they did before.
+
+def _rule_lines(band_pixels, bh: int) -> list[int]:
+    """The x positions of the thin pink rules that divide a box into cells.
+
+    They are two or three pixels wide and only faintly pink after JPEG - red
+    beats green by a little - down most of the height of the box.
+    """
+    import numpy as np
+
+    pink = (band_pixels[..., 0] - band_pixels[..., 1] > 10).sum(axis=0) >= bh * 0.5
+    groups: list[list[int]] = []
+    for x in np.where(pink)[0]:
+        if groups and x - groups[-1][-1] <= 2:
+            groups[-1].append(int(x))
+        else:
+            groups.append([int(x)])
+    return [int(np.mean(g)) for g in groups]
+
+
+def _cells_in(box_pixels):
+    """(cells, left edge, right edge) of a white box, or None if it is not one.
+
+    Worked out from the rules, not from where the white stops: Waasi's boxes
+    have a red outline whose edges also read as pink lines, and a bright glow
+    beside them that passes for white and makes the box look wider than it
+    is.  So the rules have to be evenly spaced, a line sitting within half a
+    cell of either end is taken to be the outline - and so the true edge -
+    and each true edge has to be about one cell beyond the outermost rule.
+    """
+    bh, bw = box_pixels.shape[:2]
+    lines = _rule_lines(box_pixels, bh)
+    if len(lines) < 2:
+        return None
+    gaps = [b - a for a, b in zip(lines, lines[1:])]
+    spacing = sorted(gaps)[len(gaps) // 2]
+    if spacing <= 0 or any(abs(g - spacing) > 0.05 * spacing for g in gaps):
+        return None
+    left, right = 0, bw
+    inner = []
+    for x in lines:
+        if x < spacing * 0.5:
+            left = x
+        elif x > bw - spacing * 0.5:
+            right = x
+        else:
+            inner.append(x)
+    if not inner:
+        return None
+    if abs((inner[0] - left) - spacing) > 0.25 * spacing:
+        return None
+    if abs((right - inner[-1]) - spacing) > 0.25 * spacing:
+        return None
+    return len(inner) + 1, left, right
+
+
+def _digit_boxes(base, wants: list[int]):
+    """Find the white boxes that hold the special numbers, top to bottom.
+
+    Each is a run of rows with a good deal of pure white in them, as wide as
+    about half the picture, divided by evenly spaced pink rules into exactly
+    as many cells as the number it holds has digits.  Anything that does not
+    look exactly like that is not a box.  Unless one box is found for each
+    wanted number, None is returned and the crop pass is skipped - the other
+    passes then decide on their own, as they did before.
     """
     import numpy as np
 
     a = np.asarray(base).astype(np.int16)
     w, h = base.size
-    white = a.min(axis=2) >= 225
-    white[: int(h * 0.45), :] = False
-    white[:, : int(w * 0.35)] = False
-    rows = np.where(white.sum(axis=1) >= w * 0.25)[0]
-    if len(rows) == 0:
-        return None
-    y0, y1 = rows.min(), rows.max() + 1
-    cols = np.where(white[y0:y1].sum(axis=0) >= (y1 - y0) * 0.2)[0]
-    if len(cols) == 0:
-        return None
-    x0, x1 = cols.min(), cols.max() + 1
-    bw, bh = x1 - x0, y1 - y0
-    if not (0.40 * w <= bw <= 0.60 * w and 0.12 * h <= bh <= 0.28 * h):
-        return None
-    # The rules are two pixels wide and only faintly pink after JPEG - red
-    # beats green by a little - down most of the height of the box.
-    band = a[y0:y1, x0:x1]
-    pink = (band[..., 0] - band[..., 1] > 10).sum(axis=0) >= bh * 0.5
-    xs = [x for x in np.where(pink)[0] if 4 <= x < bw - 4]
-    rules: list[list[int]] = []
-    for x in xs:
-        if rules and x - rules[-1][-1] <= 2:
-            rules[-1].append(x)
+    white = a.min(axis=2) >= _WHITE
+
+    rows = np.where(white.sum(axis=1) >= w * 0.20)[0]
+    runs: list[list[int]] = []
+    for y in rows:
+        if runs and y - runs[-1][-1] <= 2:
+            runs[-1].append(int(y))
         else:
-            rules.append([x])
-    if len(rules) != 4:
+            runs.append([int(y)])
+
+    found = []
+    for run in runs:
+        y0, y1 = run[0], run[-1] + 1
+        if not (0.10 * h <= y1 - y0 <= 0.28 * h):
+            continue
+        cols = np.where(white[y0:y1].sum(axis=0) >= (y1 - y0) * 0.5)[0]
+        if len(cols) == 0:
+            continue
+        x0, x1 = int(cols.min()), int(cols.max()) + 1
+        if not (0.30 * w <= x1 - x0 <= 0.65 * w):
+            continue
+        shape = _cells_in(a[y0:y1, x0:x1])
+        if shape is None:
+            continue
+        cells, left, right = shape
+        found.append((x0 + left, y0, x0 + right, y1, cells))
+
+    if len(found) != len(wants) or any(f[4] != want for f, want in zip(found, wants)):
         return None
-    gaps = np.diff([0] + [int(np.mean(r)) for r in rules] + [bw])
-    if gaps.max() - gaps.min() > 0.03 * bw:
-        return None
-    return int(x0), int(y0), int(x1), int(y1)
+    return [f[:4] for f in found]
 
 
 def _confidence(scores) -> tuple[float, float]:
@@ -280,9 +381,22 @@ def _distinct(a: float, b: float) -> tuple[str, str]:
     return repr(a), repr(b)
 
 
-def read(image_bytes: bytes, *, want: int, draw_no: str, draw_date: str) -> SpecialRead:
-    """Read *want* digits from the special-draw graphic, verifying it belongs
-    to draw *draw_no* on *draw_date*."""
+def _show(texts) -> str:
+    return " ".join(texts) if texts else "nothing"
+
+
+def read(
+    image_bytes: bytes, *, want: int | Sequence[int], draw_no: str, draw_date: str
+) -> SpecialRead:
+    """Read the special number(s) from a graphic, verifying it belongs to draw
+    *draw_no* on *draw_date*.
+
+    *want* is the number of digits expected - 5 - or, for a graphic printing
+    more than one number, a list of them top to bottom - [6, 5] for Waasi.
+    The digits come back as one flat list, first number then the next, with
+    the split recorded in ``groups``.
+    """
+    wants = _wants(want)
     engine = _engine()
     if engine is None:
         return SpecialRead([], False, 0.0, f"OCR engine not installed ({_ocr_error})")
@@ -293,64 +407,87 @@ def read(image_bytes: bytes, *, want: int, draw_no: str, draw_date: str) -> Spec
     except Exception as exc:                           # noqa: BLE001
         return SpecialRead([], False, 0.0, f"Pillow/numpy missing: {exc}")
 
-    base = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    # The site has been known to answer with an error page where a picture
+    # should be; that must refuse this one number, not stop the whole sheet.
+    try:
+        base = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    except Exception as exc:                           # noqa: BLE001
+        return SpecialRead([], False, 0.0, f"the download was not a readable picture: {exc}")
 
-    views = []
+    # Each view is a list of pictures to read; all but the crop pass are one
+    # picture showing every number, the crop pass is one picture per number.
+    views: list[list] = []
     for scale in SCALES:
-        views.append(
+        views.append([
             base if scale == 1.0 else base.resize(
                 (int(base.width * scale), int(base.height * scale)), Image.LANCZOS
             )
-        )
+        ])
     if READ_IN_GREY:
-        views.append(ImageOps.grayscale(base).convert("RGB"))
+        views.append([ImageOps.grayscale(base).convert("RGB")])
     # The crop goes last: the draw number and date are taken from the first
-    # pass, and they are not on the crop.
-    box = _digit_box(base)
-    if box is not None:
-        views.append(ImageOps.expand(base.crop(box), CROP_MARGIN, (255, 255, 255)))
+    # pass, and they are not on the crops.
+    boxes_found = _digit_boxes(base, wants)
+    if boxes_found is not None:
+        views.append([
+            ImageOps.expand(base.crop(box), CROP_MARGIN, (255, 255, 255)) for box in boxes_found
+        ])
     else:
-        log.info("the digit box was not found on the graphic; the crop pass is skipped")
+        log.info("the digit box(es) were not found on the graphic; the crop pass is skipped")
 
-    readings: list[tuple[str, float]] = []
+    readings: list[tuple[tuple[str, ...], float]] = []
     seen_draw = seen_date = None
 
-    for img in views:
-        try:
-            result, _ = engine(np.array(img))
-        except Exception as exc:                       # noqa: BLE001
-            return SpecialRead([], False, 0.0, f"OCR failed: {exc}")
-        boxes = _boxes(result)
-        text, conf, band = _digit_row(boxes, want)
-        readings.append((text or "", conf))
-        if seen_draw is None:
-            seen_draw, seen_date = _meta(boxes, ignore=band)
+    for pictures in views:
+        texts: list[str] = []
+        confs: list[float] = []
+        for i, img in enumerate(pictures):
+            try:
+                result, _ = engine(np.array(img))
+            except Exception as exc:                   # noqa: BLE001
+                return SpecialRead([], False, 0.0, f"OCR failed: {exc}")
+            boxes = _boxes(result)
+            rows = _digit_rows(boxes, wants if len(pictures) == 1 else [wants[i]])
+            if rows is None:
+                texts, confs = [], []
+                break
+            texts += [t or "" for t, _, _ in rows]
+            confs += [c for _, c, _ in rows]
+            if seen_draw is None:
+                used = [b for _, _, band in rows for b in band]
+                seen_draw, seen_date = _meta(boxes, ignore=used)
+        readings.append((tuple(texts), min(confs) if confs else 0.0))
 
     # A reading with the wrong number of digits means the detector missed one,
     # so it is discarded rather than counted as a competing answer.
-    valid = [(t, c) for t, c in readings if len(t) == want]
-    dropped = [t for t, _ in readings if len(t) != want]
+    def fits(found) -> bool:
+        return len(found) == len(wants) and all(len(t) == n for t, n in zip(found, wants))
+
+    valid = [(t, c) for t, c in readings if fits(t)]
+    dropped = [t for t, _ in readings if not fits(t)]
     if dropped:
         log.debug("ignored %d misdetected reading(s): %s", len(dropped), dropped)
 
     if len(valid) < MIN_AGREEING:
         return SpecialRead(
             [], False, 0.0,
-            "only {} of {} readings produced {} digits (saw {})".format(
-                len(valid), len(readings), want, sorted(set(t for t, _ in readings))
+            "only {} of {} readings produced {} (saw {})".format(
+                len(valid), len(readings),
+                " and ".join("{} digits".format(n) for n in wants),
+                sorted({_show(t) for t, _ in readings}),
             ),
             seen_draw, seen_date,
         )
 
-    texts = {t for t, _ in valid}
+    texts_seen = {t for t, _ in valid}
     weakest = min(c for _, c in valid)
 
-    if len(texts) != 1:
+    if len(texts_seen) != 1:
         return SpecialRead([], False, weakest,
-                           "readings disagreed: {}".format(sorted(texts)),
+                           "readings disagreed: {}".format(sorted(_show(t) for t in texts_seen)),
                            seen_draw, seen_date, weakest=weakest)
 
-    digits = texts.pop()
+    agreed = texts_seen.pop()
 
     # How much agreement there is decides the bar, and only the passes that
     # actually produced an answer are counted.  The ones that dropped a digit
@@ -378,5 +515,5 @@ def read(image_bytes: bytes, *, want: int, draw_no: str, draw_date: str) -> Spec
                            f"graphic is dated {seen_date}, expected {draw_date}",
                            seen_draw, seen_date, mismatch=True, weakest=weakest)
 
-    return SpecialRead(list(digits), True, confidence, "", seen_draw, seen_date,
-                       weakest=weakest)
+    return SpecialRead(list("".join(agreed)), True, confidence, "", seen_draw, seen_date,
+                       weakest=weakest, groups=list(wants))

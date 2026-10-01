@@ -13,6 +13,7 @@ import argparse
 import logging
 import sys
 import time
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -124,7 +125,8 @@ def _target_date(args, cfg: config.Config) -> date:
     return _today(cfg)
 
 
-def _print_table(sheet: Sheet) -> None:
+def _print_table(sheet: Sheet, cfg: config.Config) -> None:
+    specs = {s["key"]: s for s in cfg.lotteries}
     print()
     print("  {:<24} {:>6}  {:<34} {}".format("LOTTERY", "DRAW", "NUMBERS", "EXTRA"))
     print("  " + "-" * 78)
@@ -134,7 +136,10 @@ def _print_table(sheet: Sheet) -> None:
         line = "  {:<24} {:>6}  {:<34} {}".format(d.name_si, d.draw_no, nums, extra)
         print(line)
         if d.bonus:
-            print("  {:<24} {:>6}  {:<34} ({})".format("", "", " ".join(d.bonus), d.bonus_source))
+            rule = (specs.get(d.key, {}).get("expect") or {}).get("bonus", 0)
+            groups, _ = validate._expected_bonus(rule)
+            shown = "   ".join(" ".join(part) for part in validate.bonus_groups(d.bonus, groups))
+            print("  {:<24} {:>6}  {:<34} ({})".format("", "", shown, d.bonus_source))
     print()
 
 
@@ -214,34 +219,46 @@ def _plain_digits(text: str) -> bool:
     return bool(text) and all(c in "0123456789" for c in text)
 
 
-def _ask_special(draw, want: int, target: date) -> str | None:
-    """Ask for one special number.  Returns the digits, or None to leave it.
+def _ask_special(draw, wants: int | Sequence[int], target: date) -> str | None:
+    """Ask for one draw's special number, or numbers.  Returns the digits,
+    first number then the next, or None to leave it.
 
-    The operator is not told what the reader thought it saw, or how sure it
-    was.  Every failure so far has been a round "0" the reader was unsure
-    of, and a person primed with a guess tends to see the guess.  They must
-    read the picture.
+    *wants* is the digit count of each number on the picture - [5], or
+    [6, 5] for Waasi.  The operator is not told what the reader thought it
+    saw, or how sure it was.  Every failure so far has been a round "0" the
+    reader was unsure of, and a person primed with a guess tends to see the
+    guess.  They must read the picture.
     """
     import os
 
     from .paths import special_graphic
 
+    wants = [wants] if isinstance(wants, int) else list(wants)
+    if not wants:
+        return None            # nothing is expected of this picture, so nothing is asked
+    if len(wants) == 1:
+        what = "the {} large digits".format(wants[0])
+    else:
+        what = "the {} numbers, top to bottom - {}".format(
+            len(wants), ", then ".join("{} digits".format(n) for n in wants)
+        )
+
     picture = special_graphic(target, draw.key)
     print()
-    print("  {} draw {} for {} publishes its special number only as a".format(
-        draw.name_en or draw.key, draw.draw_no, _describe(target)))
+    print("  {} draw {} for {} publishes its special number{} only as a".format(
+        draw.name_en or draw.key, draw.draw_no, _describe(target),
+        "s" if len(wants) > 1 else ""))
     print("  picture, and the program could not read it with certainty.")
     print()
     if picture.exists():
         try:
             os.startfile(str(picture))  # noqa: S606 - the operator must see it
-            print("  The picture is opening in a window now. Read the {} large "
-                  "digits from it.".format(want))
+            print("  The picture is opening in a window now. Read {} from it.".format(what))
         except OSError:
-            print("  Open this picture and read the {} large digits from it:".format(want))
+            print("  Open this picture and read {} from it:".format(what))
         print("    {}".format(picture))
     else:
-        print("  Open the picture on dlb.lk and read the {} large digits from it:".format(want))
+        print("  Open the picture on dlb.lk and read {} from it:".format(what))
         print("    {}".format(draw.bonus_image))
     print()
     print("  Leave any answer blank and press Enter to skip. The sheet will then not be printed.")
@@ -263,28 +280,36 @@ def _ask_special(draw, want: int, target: date) -> str | None:
               "picture, so nothing will be taken from it.".format(printed, draw.draw_no))
         return None
 
-    while True:
-        try:
-            first = input("  Now the {} digits: ".format(want)).replace(" ", "").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return None
-        if not first:
-            return None
-        if not (_plain_digits(first) and len(first) == want):
-            print("  '{}' is not {} digits. Look at the picture again.".format(first, want))
-            continue
-        # Typed twice, blind, because a slip here prints a wrong number - the
-        # one thing the reader exists to prevent.  A yes/no question gets
-        # answered without looking; typing it again means reading it again.
-        try:
-            again = input("  Type them once more, to be sure: ").replace(" ", "").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return None
-        if again == first:
-            return first
-        print("  Those two are not the same, so neither is trusted. Start again from the picture.")
+    ordinal = ("first", "second", "third", "fourth")
+    typed = []
+    for i, want in enumerate(wants):
+        which = "" if len(wants) == 1 else " of the {} number".format(
+            ordinal[i] if i < len(ordinal) else "next")
+        while True:
+            try:
+                first = input("  Now the {} digits{}: ".format(want, which)).replace(" ", "").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return None
+            if not first:
+                return None
+            if not (_plain_digits(first) and len(first) == want):
+                print("  '{}' is not {} digits. Look at the picture again.".format(first, want))
+                continue
+            # Typed twice, blind, because a slip here prints a wrong number -
+            # the one thing the reader exists to prevent.  A yes/no question
+            # gets answered without looking; typing it again means reading it
+            # again.
+            try:
+                again = input("  Type them once more, to be sure: ").replace(" ", "").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return None
+            if again == first:
+                typed.append(first)
+                break
+            print("  Those two are not the same, so neither is trusted. Start again from the picture.")
+    return "".join(typed)
 
 
 def _repair_specials(cfg, target, site_dates, draws, scraped, sheet, report):
@@ -303,9 +328,9 @@ def _repair_specials(cfg, target, site_dates, draws, scraped, sheet, report):
     specs = {s["key"]: s for s in cfg.lotteries}
     entered = 0
     for draw in askable:
-        want, _ = validate._expected_bonus(specs[draw.key].get("expect", {}).get("bonus", 0))
-        digits = _ask_special(draw, want, target)
-        if digits is None:
+        wants, _ = validate._expected_bonus(specs[draw.key].get("expect", {}).get("bonus", 0))
+        digits = _ask_special(draw, wants, target)
+        if not digits:
             print("  Left blank - {} stays unread.".format(draw.name_en or draw.key))
             continue
         # Saved against the sheet's day, not today's, so a rebuild finds it.
@@ -354,7 +379,7 @@ def cmd_run(args, cfg: config.Config) -> int:
         )
         time.sleep(wait)
 
-    _print_table(sheet)
+    _print_table(sheet, cfg)
 
     # The results are up but a special number could not be read: ask the
     # person who double-clicked, rather than send them off to type a command.
@@ -368,7 +393,7 @@ def cmd_run(args, cfg: config.Config) -> int:
             cfg, target, site_dates, draws, scraped, sheet, report
         )
         if entered:
-            _print_table(sheet)
+            _print_table(sheet, cfg)
 
     if not _report(report, args.force):
         return 2
@@ -391,7 +416,7 @@ def cmd_show(args, cfg: config.Config) -> int:
     sheet, report = build.build(
         cfg, target, double_check=False, read_special=not args.no_ocr
     )
-    _print_table(sheet)
+    _print_table(sheet, cfg)
     _report(report, force=True)
     return 0
 
@@ -414,7 +439,7 @@ def cmd_reprint(args, cfg: config.Config) -> int:
         logging.error("no archived sheet for %s", target.isoformat())
         return 2
     sheet.sheet_code = cfg.sheet_code
-    _print_table(sheet)
+    _print_table(sheet, cfg)
     out = _write_outputs(sheet, cfg, [], make_pdf=not args.no_pdf)
     if out:
         print("  PDF ready:  {}".format(out))

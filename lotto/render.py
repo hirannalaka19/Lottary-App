@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 from datetime import date
 
-from . import assets, zodiac
+from . import assets, validate, zodiac
 from .config import Config
 from .models import Draw, Sheet
 
@@ -75,8 +75,13 @@ def _gap_for(draw: Draw, cfg: Config) -> float:
     return round(max(least, min(want, fits)), 3)
 
 
-def _numbers_cell(draw: Draw, cfg: Config) -> str:
-    """Middle column: the winning numbers, plus any small bonus digits."""
+def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
+    """Middle column: the winning numbers, plus any small bonus digits.
+
+    A row with more than one small number - Waasi's E-Bike number and its
+    Rs. 25,000 number - prints them on the one line with a wider space
+    between, so every row keeps the same height.
+    """
     tiers = []
     for tier in draw.tiers:
         tiers.append(
@@ -87,8 +92,12 @@ def _numbers_cell(draw: Draw, cfg: Config) -> str:
     gap = _gap_for(draw, cfg)
     out = '<div class="tier" style="--gap:{}em">{}</div>'.format(gap, body)
     if draw.bonus:
-        digits = "".join('<span class="b">{}</span>'.format(_esc(d)) for d in draw.bonus)
-        out += '<div class="bonus">{}</div>'.format(digits)
+        groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
+        numbers = [
+            "".join('<span class="b">{}</span>'.format(_esc(d)) for d in part)
+            for part in validate.bonus_groups(draw.bonus, groups)
+        ]
+        out += '<div class="bonus">{}</div>'.format('<span class="bgap"></span>'.join(numbers))
     return out
 
 
@@ -231,13 +240,34 @@ def _date_block(sheet: Sheet, cfg: Config, *, where: str) -> str:
     ).format(where, day, code)
 
 
-def _table_height_mm(cfg: Config) -> float:
+# A warning printed under the sheet is 7.5pt type; allow two lines each, and
+# print no more than two of them - the rest are on screen and in the log.
+_WARN_PT = 7.5
+_WARN_LINE_MM = _WARN_PT * 1.2 * _PT_MM
+_WARN_MARGIN_MM = 2.0
+_WARNINGS_ON_SHEET = 2
+
+
+def _warnings_mm(count: int) -> float:
+    """Room to leave for the warnings printed under the sheet, if any.
+
+    Left out of the sum, a single warning line was enough to push itself
+    onto a second page - the table fills the page exactly, so there was
+    nowhere else for it to go.
+    """
+    count = min(count, _WARNINGS_ON_SHEET)
+    if count <= 0:
+        return 0.0
+    return _WARN_MARGIN_MM + count * 2 * _WARN_LINE_MM
+
+
+def _table_height_mm(cfg: Config, warnings: int = 0) -> float:
     """How tall to make the table so the sheet is exactly one page.
 
-    The rows are stretched to fill whatever is left after the date blocks, so
-    adding one below the table cannot push the sheet onto a second page.  A
-    table_height_mm set in config.yaml is honoured but never allowed to exceed
-    what actually fits.
+    The rows are stretched to fill whatever is left after the date blocks
+    and any warnings, so nothing printed below the table can push the sheet
+    onto a second page.  A table_height_mm set in config.yaml is honoured
+    but never allowed to exceed what actually fits.
     """
     lay = cfg.layout
     page = _PAGE_HEIGHT_MM.get(str(lay.get("page", "A4")).upper(), 297.0)
@@ -251,13 +281,53 @@ def _table_height_mm(cfg: Config) -> float:
         used += block
     if lay.get("show_footer", False):
         used += 6.0
+    used += _warnings_mm(warnings)
 
     fits = printable - used - 3.0          # slack for rounding and borders
     asked = lay.get("table_height_mm")
     return round(min(float(asked), fits) if asked else fits, 1)
 
 
-def _css(cfg: Config) -> str:
+# The cell border, and what padding adds to a cell's content top and bottom.
+_BORDER_MM = 1.1 * _PT_MM
+_CELL_CHROME_MM = 2 * 1.0
+
+
+def _row_height_mm(cfg: Config, rows: int, warnings: int = 0) -> float:
+    """Every row is the same height: the table's height shared out equally.
+
+    Left to itself a table gives a row with more in it more room, so the
+    rows with small bonus digits or a zodiac picture came out taller than
+    the rest.  Setting each row's height outright keeps the sheet even.
+
+    The borders between the rows are taken off first.  They are not part of
+    a row's own height, and with seventeen of them they add up to the few
+    millimetres that once pushed the last row onto a second page.
+    """
+    rows = max(rows, 1)
+    return round((_table_height_mm(cfg, warnings) - (rows + 1) * _BORDER_MM) / rows, 2)
+
+
+def _tallest_content_mm(cfg: Config) -> float:
+    """The most any cell's contents can need, in mm, from the type sizes.
+
+    Worked out the same way the stylesheet below lays them out, so the test
+    that keeps the sheet on one page can see a row that would not fit before
+    the browser does.  Three shapes of cell compete: a name over its draw
+    number, numbers over a line of bonus digits, and a zodiac name over its
+    picture.
+    """
+    lay = cfg.layout
+    name = (float(lay.get("name_pt", 12)) * 1.3 + float(lay.get("drawno_pt", 9)) * 1.35) * _PT_MM + 0.4
+    numbers = (float(lay.get("number_pt", 21)) * 1.15 + float(lay.get("bonus_pt", 9)) * 1.2) * _PT_MM + 0.6
+    zodiac = float(lay.get("zodiac_name_pt", 11)) * 1.25 * _PT_MM
+    if lay.get("show_zodiac_icon", True):
+        zodiac += 0.6 + float(lay.get("zodiac_icon_mm", 7))
+    extra = float(lay.get("extra_pt", 24)) * 1.1 * _PT_MM
+    return round(max(name, numbers, zodiac, extra) + _CELL_CHROME_MM, 2)
+
+
+def _css(cfg: Config, rows: int, warnings: int = 0) -> str:
     lay = cfg.layout
     return """
 @page {{
@@ -324,6 +394,7 @@ table.results {{
     border-collapse: collapse;
     table-layout: fixed;
 }}
+table.results tr {{ height: {row_h}mm; }}   /* every row the same */
 table.results td {{
     border: 1.1pt solid #000;
     padding: 1mm 1.5mm;
@@ -364,6 +435,7 @@ td.nums .bonus {{
     white-space: nowrap;
 }}
 td.nums .b {{ display: inline-block; margin: 0 {bonus_gap}em; }}
+td.nums .bgap {{ display: inline-block; width: {bonus_group_gap}em; }}
 
 td.extra .letter {{
     font-size: {extra_pt}pt;
@@ -403,8 +475,11 @@ td.extra .zicon {{
 }}
 .warn {{
     margin-top: 2mm;
-    font-size: 7.5pt;
+    font-size: {warn_pt}pt;
+    line-height: 1.2;
     color: #7a0000;
+    max-height: {warn_h}mm;    /* exactly the room the table left for it */
+    overflow: hidden;          /* so it can never spill onto a second page */
 }}
 """.format(
         page=lay.get("page", "A4"),
@@ -422,9 +497,13 @@ td.extra .zicon {{
         zname_pt=lay.get("zodiac_name_pt", 11),
         zicon=lay.get("zodiac_icon_mm", 7),
         bonus_gap=lay.get("bonus_gap_em", 0.55),
+        bonus_group_gap=lay.get("bonus_group_gap_em", 2.2),
         header_pt=lay.get("header_date_pt", 15),
         header_sub_pt=lay.get("header_date_sub_pt", 8.5),
-        table_h=_table_height_mm(cfg),
+        table_h=_table_height_mm(cfg, warnings),
+        row_h=_row_height_mm(cfg, rows, warnings),
+        warn_pt=_WARN_PT,
+        warn_h=max(_warnings_mm(warnings) - _WARN_MARGIN_MM, 0.0),
         foot="flex" if lay.get("show_footer", False) else "none",
     )
 
@@ -444,7 +523,7 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
             "</tr>".format(
                 si=_esc(draw.name_si),
                 no=_esc(draw.draw_no),
-                nums=_numbers_cell(draw, cfg),
+                nums=_numbers_cell(draw, cfg, spec),
                 extra=_extra_cell(draw, spec, cfg),
             )
         )
@@ -458,7 +537,15 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
 
     warn_block = ""
     if warnings:
-        items = "".join("<div>! {}</div>".format(_esc(w)) for w in warnings)
+        # Room is left for two.  Any more are in the log, and the last line
+        # says so rather than letting the block grow past the page.
+        shown = list(warnings[:_WARNINGS_ON_SHEET])
+        if len(warnings) > _WARNINGS_ON_SHEET:
+            left_out = len(warnings) - (_WARNINGS_ON_SHEET - 1)
+            shown = shown[:_WARNINGS_ON_SHEET - 1] + [
+                "and {} more - see the run log".format(left_out)
+            ]
+        items = "".join("<div>! {}</div>".format(_esc(w)) for w in shown)
         warn_block = '<div class="warn">{}</div>'.format(items)
 
     return """<!DOCTYPE html>
@@ -482,7 +569,7 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
 </body>
 </html>
 """.format(
-        css=_css(cfg),
+        css=_css(cfg, rows=len(sheet.draws), warnings=len(warnings or [])),
         day=sheet.draw_date.isoformat(),
         top_block=top_block,
         bottom_block=bottom_block,

@@ -58,8 +58,12 @@ def _pad(draw: Draw, width: int) -> None:
         draw.super_number = draw.super_number.zfill(width)
 
 
-def _resolve_special(draw: Draw, want: int, target: date) -> None:
-    """Read the DLB special-number graphic, if this draw has one."""
+def _resolve_special(draw: Draw, wants: list, target: date) -> None:
+    """Read the DLB special-number graphic, if this draw has one.
+
+    *wants* is how many digits each number on it has - [5] for Super Ball
+    and Shanida, [6, 5] for Waasi's two numbers.
+    """
     if not draw.bonus_image or draw.bonus:
         return
     log.info("reading special number for %s from %s", draw.key, draw.bonus_image)
@@ -95,7 +99,7 @@ def _resolve_special(draw: Draw, want: int, target: date) -> None:
             log.warning("could not keep a copy of the %s graphic: %s", draw.key, exc)
 
     result = special.read(
-        data, want=want, draw_no=draw.draw_no, draw_date=draw.draw_date
+        data, want=wants, draw_no=draw.draw_no, draw_date=draw.draw_date
     )
     if result.ok:
         draw.bonus = result.digits
@@ -103,7 +107,7 @@ def _resolve_special(draw: Draw, want: int, target: date) -> None:
         log.info(
             "%s special number %s (confidence %.3f)",
             draw.key,
-            "".join(result.digits),
+            " ".join(validate.bonus_groups(result.digits, result.groups)),
             result.confidence,
         )
     else:
@@ -182,13 +186,13 @@ def assemble(
     specs = {s["key"]: s for s in cfg.lotteries}
     for key, draw in draws.items():
         spec = specs[key]
-        want_bonus, _ = validate._expected_bonus(spec.get("expect", {}).get("bonus", 0))
+        want_groups, _ = validate._expected_bonus(spec.get("expect", {}).get("bonus", 0))
         # A number the operator has already typed in wins outright, so there
         # is no point downloading the graphic and reading it again - and a
         # failed read would only add a warning about a value we already have.
         typed_in = "bonus" in overrides.get(key, {})
-        if read_special and want_bonus and not typed_in:
-            _resolve_special(draw, want_bonus, target)
+        if read_special and want_groups and not typed_in:
+            _resolve_special(draw, want_groups, target)
         if key in overrides:
             store.apply_overrides(draw, overrides[key])
         _pad(draw, int(spec.get("pad", 1)))

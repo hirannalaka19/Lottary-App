@@ -92,14 +92,38 @@ def test_dlb() -> None:
             failures.append("dlb: {} should carry a special-draw graphic".format(name))
 
 
+def test_dlb_waasi() -> None:
+    """Waasi, new on 2026-10-01: two numbers, a letter, a highlighted number,
+    an empty third circle to be ignored, and a graphic with two special
+    numbers behind the 'special draw' icon."""
+    html = (FIXTURES / "dlb-2026-10-01.html").read_text(encoding="utf-8")
+    day, rows = dlb.parse(html)
+    check("dlb 2026-10-01: draw date", day, "2026-10-01")
+    check("dlb 2026-10-01: lottery count", len(rows), 9)
+    row = rows.get("Waasi")
+    if row is None:
+        failures.append("dlb: 'Waasi' was not found on the 2026-10-01 page")
+        return
+    check("dlb Waasi draw no", row.draw_no, "1")
+    check("dlb Waasi numbers", row.tiers, [["39", "48"]])
+    check("dlb Waasi letter", row.letter, "Y")
+    check("dlb Waasi super number", row.super_number, "09")
+    check("dlb Waasi zodiac", row.zodiac, None)
+    check("dlb Waasi carries its special-draw graphic",
+          "DLB_WS_SPECIAL_DRAW" in (row.bonus_image or ""), True)
+
+
 def test_config_covers_both_sites() -> None:
     cfg = load()
-    check("config: number of rows on the sheet", len(cfg.lotteries), 16)
+    check("config: number of rows on the sheet", len(cfg.lotteries), 17)
     nlb_html = (FIXTURES / "nlb-2026-08-23.html").read_text(encoding="utf-8")
-    dlb_html = (FIXTURES / "dlb-2026-08-23.html").read_text(encoding="utf-8")
     _, nlb_rows = nlb.parse(nlb_html)
-    _, dlb_rows = dlb.parse(dlb_html)
-    available = {"NLB": set(nlb_rows), "DLB": set(dlb_rows)}
+    # Waasi began on 2026-10-01, so the DLB names come from both saved pages.
+    dlb_names: set = set()
+    for name in ("dlb-2026-08-23.html", "dlb-2026-10-01.html"):
+        _, rows = dlb.parse((FIXTURES / name).read_text(encoding="utf-8"))
+        dlb_names |= set(rows)
+    available = {"NLB": set(nlb_rows), "DLB": dlb_names}
     for spec in cfg.lotteries:
         if spec["match"] not in available[spec["source"]]:
             failures.append(
@@ -125,6 +149,39 @@ def test_zodiac_names() -> None:
         pass
     else:
         failures.append("zodiac: an unknown sign should be rejected, not guessed")
+
+
+def test_bonus_rule_reads_one_or_several_numbers() -> None:
+    """"5" is one number; "6+5" is two, printed one after the other."""
+    check("bonus rule: none", validate._expected_bonus(0), ([], False))
+    check("bonus rule: a plain count", validate._expected_bonus(5), ([5], False))
+    check("bonus rule: optional count", validate._expected_bonus("optional:5"), ([5], True))
+    check("bonus rule: two numbers", validate._expected_bonus("6+5"), ([6, 5], False))
+    check("bonus rule: two optional numbers",
+          validate._expected_bonus("optional:6+5"), ([6, 5], True))
+    check("bonus rule: described back", validate.describe_bonus([6, 5]), "6+5")
+    check("bonus digits: split into their numbers",
+          validate.bonus_groups(list("61574994299"), [6, 5]), ["615749", "94299"])
+    check("bonus digits: a count that does not match is left whole",
+          validate.bonus_groups(list("6157499429"), [6, 5]), ["6157499429"])
+    check("bonus digits: one number stays one",
+          validate.bonus_groups(list("94150"), [5]), ["94150"])
+
+    from lotto.models import Draw
+    spec = {"key": "waasi", "match": "Waasi", "pad": 2,
+            "expect": {"tiers": [2], "letter": True, "super_number": True,
+                       "bonus": "optional:6+5"}}
+    good = Draw(key="waasi", source="DLB", draw_no="1", tiers=[["39", "48"]],
+                letter="Y", super_number="09", bonus=list("61574994299"))
+    check("validate: Waasi with both numbers passes", validate.check_draw(good, spec).ok, True)
+    short = Draw(key="waasi", source="DLB", draw_no="1", tiers=[["39", "48"]],
+                 letter="Y", super_number="09", bonus=list("6157499429"))
+    check("validate: Waasi with a digit missing is refused",
+          validate.check_draw(short, spec).ok, False)
+    none = Draw(key="waasi", source="DLB", draw_no="1", tiers=[["39", "48"]],
+                letter="Y", super_number="09")
+    check("validate: Waasi without the graphic still prints (optional)",
+          validate.check_draw(none, spec).ok, True)
 
 
 def test_validation_catches_bad_data() -> None:
@@ -189,19 +246,40 @@ def test_special_number_reading() -> None:
         return
 
     cases = [
-        ("SB_3262_2026-08-23.jpg", "3262", "2026-08-23", "79124"),
-        ("SF_5423_2026-08-23.jpg", "5423", "2026-08-23", "94161"),
-        ("SF_5424_2026-08-24.jpg", "5424", "2026-08-24", "92095"),
-        ("SB_3270_2026-08-31.jpg", "3270", "2026-08-31", "94150"),
-        ("SB_3280_2026-09-10.jpg", "3280", "2026-09-10", "53016"),
+        ("SB_3262_2026-08-23.jpg", "3262", "2026-08-23", 5, "79124"),
+        ("SF_5423_2026-08-23.jpg", "5423", "2026-08-23", 5, "94161"),
+        ("SF_5424_2026-08-24.jpg", "5424", "2026-08-24", 5, "92095"),
+        ("SB_3270_2026-08-31.jpg", "3270", "2026-08-31", 5, "94150"),
+        ("SB_3280_2026-09-10.jpg", "3280", "2026-09-10", 5, "53016"),
+        # Waasi: a 6-digit E-Bike number above a 5-digit Rs. 25,000 number.
+        ("WS_1_2026-10-01.jpg", "1", "2026-10-01", [6, 5], "61574994299"),
     ]
-    for name, draw_no, day, truth in cases:
+    for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()
-        got = special.read(data, want=5, draw_no=draw_no, draw_date=day)
+        got = special.read(data, want=want, draw_no=draw_no, draw_date=day)
         if not got.ok:
             failures.append("special {}: refused a good picture - {}".format(name, got.reason))
         else:
             check("special {} digits".format(name), "".join(got.digits), truth)
+            if isinstance(want, list):
+                check("special {} groups".format(name), got.groups, want)
+
+    # The Waasi graphic must not be read as a single number, nor with its
+    # two numbers the wrong way round; a one-number graphic must not be
+    # read as two.
+    waasi = (folder / "WS_1_2026-10-01.jpg").read_bytes()
+    for label, data, kwargs in [
+        ("Waasi asked for one number", waasi, dict(want=5, draw_no="1", draw_date="2026-10-01")),
+        ("Waasi numbers the wrong way round", waasi,
+         dict(want=[5, 6], draw_no="1", draw_date="2026-10-01")),
+        ("Waasi for the wrong draw", waasi, dict(want=[6, 5], draw_no="2", draw_date="2026-10-01")),
+        ("Super Ball asked for two numbers", (folder / "SB_3280_2026-09-10.jpg").read_bytes(),
+         dict(want=[5, 5], draw_no="3280", draw_date="2026-09-10")),
+    ]:
+        result = special.read(data, **kwargs)
+        if result.ok:
+            failures.append("special: {} should have been refused, got {}".format(
+                label, "".join(result.digits)))
 
     # A deliberately damaged copy (one digit part covered, then saved at JPEG
     # quality 20).  On this picture the reader once returned the "Rs. 50,000"
@@ -226,6 +304,45 @@ def test_special_number_reading() -> None:
             failures.append("special: {} should have been refused".format(label))
 
 
+def test_two_bands_are_read_top_to_bottom() -> None:
+    """A graphic with two numbers gives two bands of big digits; they are
+    read in order, and a pass that does not show exactly the expected
+    bands says nothing at all."""
+    from lotto import special
+
+    def box(text, h, x, y, score=0.99):
+        return {"text": text, "h": h, "x": x, "y": y, "score": score}
+
+    top = [box("6", 70, 681, 341), box("15", 72, 830, 341), box("749", 71, 1034, 341)]
+    bottom = [box("9", 51, 722, 498), box("4", 56, 812, 499), box("2", 59, 898, 498, 0.82),
+              box("9", 59, 993, 498), box("9", 62, 1080, 499)]
+    pills = [box("0001", 36, 777, 229)]
+    boxes = pills + bottom + top
+
+    rows = special._digit_rows(boxes, [6, 5])
+    check("two bands: both numbers read, top first",
+          [t for t, _, _ in rows] if rows else None, ["615749", "94299"])
+    check("two bands: the weakest digit sets the band's score",
+          round(rows[1][1], 2) if rows else None, 0.82)
+    check("two bands: asked for three, the pass says nothing",
+          special._digit_rows(boxes, [6, 5, 4]), None)
+
+    # Asked for one number, the tallest band is read - and its six digits
+    # then fail the five wanted, so read() discards the pass.  That is how
+    # the Waasi graphic asked for a single number is refused.
+    one = special._digit_rows(boxes, [5])
+    check("extra band: the tallest band is the one read",
+          one[0][0] if one else None, "615749")
+
+    # The draw-number pill on the Waasi graphic is only just too short to be
+    # taken for big digits.  On a day it is not, it must not cost the pass:
+    # the two tallest bands are the numbers, read top to bottom as before.
+    tall_pill = [box("0001", 46, 777, 229)]
+    rows = special._digit_rows(pills + tall_pill + bottom + top, [6, 5])
+    check("extra band: a third, shorter band is set aside",
+          [t for t, _, _ in rows] if rows else None, ["615749", "94299"])
+
+
 def test_digit_row_never_takes_a_short_box_or_odd_digits() -> None:
     """The special number is the tallest digits on the picture, full stop.
 
@@ -242,19 +359,23 @@ def test_digit_row_never_takes_a_short_box_or_odd_digits() -> None:
     # Band reads four tall digits (one dropped); a short "50000" sits above.
     boxes = [box("5", 100, x=10), box("3", 100, x=30), box("1", 100, x=50), box("6", 100, x=70),
              box("50000", 40, score=0.80, y=20)]
-    text, conf, band = special._digit_row(boxes, 5)
+    text, conf, band = special._digit_rows(boxes, [5])[0]
     check("digit row: a short five-digit box is not the special number", text, "5316")
 
     # A tall single box holding all five is still accepted.
     boxes = [box("53016", 100, score=0.97), box("3280", 40, y=20)]
-    text, conf, band = special._digit_row(boxes, 5)
+    text, conf, band = special._digit_rows(boxes, [5])[0]
     check("digit row: one tall box holding the number is fine", text, "53016")
 
     # A full-width digit is not a digit.
     boxes = [box("5", 100, x=10), box("3", 100, x=30), box("\uff10", 100, x=50),
              box("1", 100, x=70), box("6", 100, x=90)]
-    text, conf, band = special._digit_row(boxes, 5)
+    text, conf, band = special._digit_rows(boxes, [5])[0]
     check("digit row: a full-width digit does not count", len(text or ""), 4)
+
+    # No digits at all: there is no band to read, so the pass says nothing.
+    check("digit row: a picture with no digits gives no reading",
+          special._digit_rows([], [5]), None)
 
 
 def test_a_dropped_digit_is_not_counted_as_disagreement() -> None:
@@ -401,6 +522,24 @@ def test_hand_entry_asks_twice_and_checks_the_shape() -> None:
         builtins.input = scripted(["3280", "79124", ""])
         check("hand entry: blank on the second ask declines",
               cli._ask_special(draw, 5, day), None)
+
+        # Waasi: two numbers, each typed twice, first number first.
+        waasi = Draw(key="waasi", source="DLB", name_en="Waasi", draw_no="1",
+                     bonus_image="https://example/DLB_WS_SPECIAL_DRAW.jpg")
+        builtins.input = scripted(["1", "615749", "615749", "94299", "94299"])
+        check("hand entry: two numbers come back as one run of digits, in order",
+              cli._ask_special(waasi, [6, 5], day), "61574994299")
+        builtins.input = scripted(["1", "61574", "615749", "615749", "9429", "94299", "94299"])
+        check("hand entry: each number is checked for its own length",
+              cli._ask_special(waasi, [6, 5], day), "61574994299")
+        builtins.input = scripted(["1", "615749", "615749", ""])
+        check("hand entry: blank at the second number declines",
+              cli._ask_special(waasi, [6, 5], day), None)
+
+        # A row whose rule expects no small number has nothing to ask for.
+        builtins.input = scripted(["1", "12345", "12345"])
+        check("hand entry: nothing expected, nothing asked, nothing saved",
+              cli._ask_special(waasi, [], day), None)
     finally:
         builtins.input = real_input
 
@@ -648,6 +787,24 @@ def test_sheet_stays_on_one_page() -> None:
             )
         )
 
+    # Every row is the same height, so the fullest cell has to fit the row -
+    # with and without a warning printed under the sheet, which takes its
+    # room from the rows.
+    rows = len(cfg.lotteries)
+    for warnings in (0, 1, 2):
+        row = render._row_height_mm(cfg, rows, warnings)
+        need = render._tallest_content_mm(cfg)
+        if need > row:
+            failures.append(
+                "layout: with {} row(s) and {} warning(s) each row is {:.2f}mm but the "
+                "fullest cell needs {:.2f}mm - make the type smaller in config.yaml".format(
+                    rows, warnings, row, need
+                )
+            )
+    # And a warning no longer costs a second page: the table gives it room.
+    if render._table_height_mm(cfg, 1) >= render._table_height_mm(cfg, 0):
+        failures.append("layout: a warning should take its room from the table")
+
     # --- the date must also fit across the page, beside the code box -----
     #
     # Measured from rendered PDFs: the longest date that can come up,
@@ -774,10 +931,13 @@ def main() -> int:
     tests = [
         test_nlb,
         test_dlb,
+        test_dlb_waasi,
         test_config_covers_both_sites,
         test_zodiac_names,
+        test_bonus_rule_reads_one_or_several_numbers,
         test_validation_catches_bad_data,
         test_special_number_reading,
+        test_two_bands_are_read_top_to_bottom,
         test_digit_row_never_takes_a_short_box_or_odd_digits,
         test_a_dropped_digit_is_not_counted_as_disagreement,
         test_hand_entry_names_the_day,

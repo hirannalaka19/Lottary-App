@@ -38,7 +38,7 @@ class Draw:
 
 @dataclass
 class Sheet:
-    """A full day's sheet: the date, the sheet code and the 16 draws in print order."""
+    """A full day's sheet: the date, the sheet code and the draws in print order."""
 
     draw_date: date
     sheet_code: str

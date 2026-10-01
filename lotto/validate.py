@@ -40,16 +40,48 @@ class Report:
         self.warnings += other.warnings
 
 
-def _expected_bonus(spec) -> tuple[int, bool]:
-    """Read the 'bonus' rule -> (count, optional)."""
+def _expected_bonus(spec) -> tuple[list[int], bool]:
+    """Read the 'bonus' rule -> (digits in each small number, optional).
+
+    5 or "5" is one number of five digits.  "6+5" is two numbers, six digits
+    and then five, printed one after the other - that is how Waasi's E-Bike
+    and Rs. 25,000 numbers come.  "optional:" in front means the row still
+    prints on a day the graphic is missing.
+    """
     if spec in (None, 0, "0", False):
-        return 0, False
+        return [], False
     if isinstance(spec, int):
-        return spec, False
-    text = str(spec)
-    if text.startswith("optional:"):
-        return int(text.split(":", 1)[1]), True
-    return int(text), False
+        return [spec], False
+    text = str(spec).strip()
+    optional = text.startswith("optional:")
+    if optional:
+        text = text.split(":", 1)[1]
+    groups = [int(part) for part in text.split("+") if part.strip()]
+    if any(g <= 0 for g in groups):
+        raise ValueError("bonus rule {!r} must give positive digit counts".format(spec))
+    return groups, optional
+
+
+def describe_bonus(groups: list[int]) -> str:
+    """"5", or "6+5" for two numbers."""
+    return "+".join(str(g) for g in groups)
+
+
+def bonus_groups(digits: list[str], groups: list[int]) -> list[str]:
+    """Split one flat run of digits back into the numbers it came from.
+
+    The digits are kept flat everywhere - on the draw, in the archive, in a
+    typed-in override - and only pulled apart to be shown.  If the count
+    does not match the rule they are shown as they are, in one run.
+    """
+    flat = "".join(digits)
+    if not groups or sum(groups) != len(flat):
+        return [flat]
+    out, at = [], 0
+    for n in groups:
+        out.append(flat[at:at + n])
+        at += n
+    return out
 
 
 def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
@@ -119,18 +151,20 @@ def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
         )
 
     # --- small bonus digits ------------------------------------------
-    want_bonus, optional = _expected_bonus(expect.get("bonus", 0))
+    want_groups, optional = _expected_bonus(expect.get("bonus", 0))
     got_bonus = len(draw.bonus)
-    if want_bonus == 0 and got_bonus:
+    if not want_groups and got_bonus:
         r.warn("{}: {} bonus digit(s) appeared but none were expected".format(where, got_bonus))
-    elif want_bonus and got_bonus == 0 and not optional:
+    elif want_groups and got_bonus == 0 and not optional:
         r.error(
-            "{}: {} bonus digits were expected but none were found".format(where, want_bonus)
+            "{}: {} bonus digits were expected but none were found".format(
+                where, describe_bonus(want_groups)
+            )
         )
-    elif got_bonus and got_bonus != want_bonus:
+    elif got_bonus and got_bonus != sum(want_groups):
         r.error(
             "{}: expected {} bonus digits, read {} {}".format(
-                where, want_bonus, got_bonus, draw.bonus
+                where, describe_bonus(want_groups), got_bonus, draw.bonus
             )
         )
     for d in draw.bonus:

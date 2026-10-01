@@ -5,7 +5,7 @@
 
 WHAT THIS DOES
 --------------
-Every day it collects the results of all 16 lotteries from nlb.lk and
+Every day it collects the results of all 17 lotteries from nlb.lk and
 dlb.lk, puts them on one A4 page in the usual layout, and saves it as a
 PDF you can print.
 
@@ -28,7 +28,7 @@ It asks which day you want:
 
     Choose 1, 2 or 3 [1]:
 
-Press Enter for today. The sixteen results scroll past, and the PDF
+Press Enter for today. The seventeen results scroll past, and the PDF
 opens by itself. Press Enter again to close the window.
 
 To skip the question, run it from a Command Prompt with
@@ -75,7 +75,9 @@ a message instead of a wrong page. The common ones:
 
   "special number could not be read"
         Super Ball and Shanida publish their 5-digit special number
-        only inside a picture. When you have double-clicked the program
+        only inside a picture, and Waasi publishes two (a 6-digit
+        E-Bike number and a 5-digit Rs. 25,000 number) the same way.
+        When you have double-clicked the program
         it opens that picture and asks you to type the number: first
         the draw number printed on it, then the 5 digits, twice. Check
         that the draw number and date on the picture are the day you
@@ -86,6 +88,10 @@ a message instead of a wrong page. The common ones:
 
             LotteryResultsSheet.exe fix super_ball bonus <digits> --date <date>
             LotteryResultsSheet.exe --date <date>
+
+        For Waasi give both numbers together, the E-Bike one first:
+
+            LotteryResultsSheet.exe fix waasi bonus 61574994299 --date <date>
 
   "No Microsoft Edge or Google Chrome installation was found"
         Install Edge or Chrome on this PC.
@@ -111,7 +117,7 @@ Open  config.yaml  in Notepad. You can change:
 
     sheet_code        the code in the box at the top right (now "SK")
     layout            type sizes, column widths, table height
-    lotteries         the sixteen rows, their Sinhala names and order
+    lotteries         the seventeen rows, their Sinhala names and order
 
 Save the file and run the program again.
 

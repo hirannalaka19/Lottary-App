@@ -23,22 +23,29 @@ layout:
   page: A4
   margin_top_mm: 12
   margin_side_mm: 14
-  col_name_pct: 22.5      # left column  (Sinhala name + draw no)
-  col_numbers_pct: 62.0   # middle column (winning numbers)
+  # The left column has to hold the longest name on one line - "කෝටිපති
+  # කප්රුක" needs about 41mm at 11pt.  A name that wraps makes its row
+  # taller than the rest, so widen this (or shorten the name) if one does.
+  col_name_pct: 25.0      # left column  (Sinhala name + draw no)
+  col_numbers_pct: 59.5   # middle column (winning numbers)
   col_extra_pct: 15.5     # right column (letter / super no / zodiac)
   font_family: "Nirmala UI"     # Windows font with full Sinhala support
-  name_pt: 12
-  drawno_pt: 9
-  number_pt: 21
+  # Seventeen rows share one page, so every size here is set for that; the
+  # sheet-fits-one-page test refuses sizes that would spill.  Every row is
+  # given the same height, whatever is in it.
+  name_pt: 11
+  drawno_pt: 8
+  number_pt: 17
   number_gap_em: 0.70       # space either side of each number - raise for wider gaps
   number_gap_min_em: 0.16   # long rows (Ada Sampatha, Jaya Sampatha) squeeze to this
-  bonus_pt: 9
+  bonus_pt: 8
   bonus_gap_em: 0.55        # space either side of the small bonus digits
-  extra_pt: 24
+  bonus_group_gap_em: 2.2   # space between two small numbers on one line (Waasi)
+  extra_pt: 20
   extra_gap_em: 1.10        # space between the extra number and the letter
   extra_gap_min_em: 0.25    # squeezed to this when the letter is a wide M or W
-  zodiac_name_pt: 11
-  zodiac_icon_mm: 9
+  zodiac_name_pt: 10
+  zodiac_icon_mm: 6.0
   # table_height_mm: 245    # normally left out - the rows are stretched to
                             # fill whatever is left after the date blocks
   show_zodiac_icon: true
@@ -59,7 +66,7 @@ layout:
   show_footer: false        # set true to print the generation time at the bottom
 
 # ---------------------------------------------------------------------
-# The 16 rows of the sheet, in printing order.
+# The 17 rows of the sheet, in printing order.
 #
 #   source  : NLB or DLB
 #   match   : the lottery name as it appears on that website
@@ -70,8 +77,10 @@ layout:
 #             letter       : true/false - an English letter is expected
 #             zodiac       : true/false - a zodiac sign is expected
 #             super_number : true/false - an extra highlighted number
-#             bonus        : how many small digits underneath (0 = none,
-#                            "optional:N" = only on some days)
+#             bonus        : the small digits underneath: 0 = none, 5 = one
+#                            number of five digits, "6+5" = two numbers of six
+#                            and five digits printed side by side (Waasi),
+#                            "optional:" in front = only on some days
 #   right   : order of the right-hand column -> "letter super" or "super letter"
 # ---------------------------------------------------------------------
 lotteries:
@@ -181,6 +190,17 @@ lotteries:
     name_si: "සසිරි"
     pad: 2
     expect: { tiers: [3], letter: false, bonus: 0 }
+
+  # Two winning numbers, a letter and a highlighted number, and a graphic
+  # with two special numbers: a 6-digit one for an E-Bike and a 5-digit one
+  # for Rs. 25,000.  Both print small under the numbers.
+  - key: waasi
+    source: DLB
+    match: "Waasi"
+    name_si: "වාසි"
+    pad: 2
+    right: "letter super"
+    expect: { tiers: [2], letter: true, super_number: true, bonus: "optional:6+5" }
 
   - key: jaya_sampatha
     source: DLB

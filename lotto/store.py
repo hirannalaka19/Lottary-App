@@ -65,8 +65,6 @@ def previous_draw_numbers(day: date, lookback: int = 10) -> dict[str, tuple[str,
             continue
         for d in sheet.draws:
             found.setdefault(d.key, (d.draw_no, earlier))
-        if len(found) >= 16:
-            break
     return found
 
 
