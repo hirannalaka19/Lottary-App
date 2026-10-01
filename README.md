@@ -171,8 +171,9 @@ printed; the rest are on screen and in the log), so the sheet is always
 exactly one page.
 
 The scheduled run cannot ask, so it leaves the sheet unprinted. Type the number
-in afterwards, naming the day — for Waasi give both numbers together, first
-number first, e.g. `61574994299`:
+in afterwards, naming the day — for Waasi give both numbers with a `+` between,
+E-Bike number first, e.g. `615749+94299` (each must be the right length, so
+the two cannot be swapped by accident):
 
 ```
 run.bat fix super_ball bonus <digits> --date <date>

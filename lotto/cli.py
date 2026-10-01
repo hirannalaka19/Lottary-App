@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 import time
 from collections.abc import Sequence
@@ -309,7 +310,8 @@ def _ask_special(draw, wants: int | Sequence[int], target: date) -> str | None:
                 typed.append(first)
                 break
             print("  Those two are not the same, so neither is trusted. Start again from the picture.")
-    return "".join(typed)
+    # Two numbers are joined with "+" so the split is kept with the value.
+    return "+".join(typed)
 
 
 def _repair_specials(cfg, target, site_dates, draws, scraped, sheet, report):
@@ -421,13 +423,45 @@ def cmd_show(args, cfg: config.Config) -> int:
     return 0
 
 
+def _check_typed_bonus(spec: dict, value: str) -> str | None:
+    """The value for a "fix ... bonus" command, in the form it is stored, or
+    None with the reason logged.
+
+    A lottery with two special numbers takes them with a "+" between,
+    first number first - 615749+94299 - and each has to be the right length.
+    Typed as one run of digits the order cannot be checked, and 94299615749
+    would print the wrong two numbers, so that form is refused.
+    """
+    groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
+    if not groups:
+        logging.error("%s has no special number to type in", spec["key"])
+        return None
+    parts = [p for p in re.split(r"[^0-9]+", str(value)) if p]
+    if [len(p) for p in parts] != groups:
+        example = "+".join("1" * n for n in groups)
+        if len(groups) == 1:
+            logging.error("%s takes %d digits, e.g. %s - not %r",
+                          spec["key"], groups[0], example, value)
+        else:
+            logging.error("%s takes %s digits with a + between, first number first, "
+                          "e.g. %s - not %r", spec["key"], validate.describe_bonus(groups),
+                          example, value)
+        return None
+    return "+".join(parts)
+
+
 def cmd_fix(args, cfg: config.Config) -> int:
     target = _target_date(args, cfg)
-    keys = {s["key"] for s in cfg.lotteries}
-    if args.key not in keys:
-        logging.error("unknown lottery %r; choose one of: %s", args.key, ", ".join(sorted(keys)))
+    specs = {s["key"]: s for s in cfg.lotteries}
+    if args.key not in specs:
+        logging.error("unknown lottery %r; choose one of: %s", args.key, ", ".join(sorted(specs)))
         return 2
-    store.write_override(target, args.key, args.field, args.value)
+    value = args.value
+    if args.field == "bonus":
+        value = _check_typed_bonus(specs[args.key], value)
+        if value is None:
+            return 2
+    store.write_override(target, args.key, args.field, value)
     print("Saved. Now run the app again to rebuild the sheet for {}.".format(target.isoformat()))
     return 0
 

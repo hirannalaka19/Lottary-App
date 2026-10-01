@@ -327,20 +327,125 @@ def test_two_bands_are_read_top_to_bottom() -> None:
     check("two bands: asked for three, the pass says nothing",
           special._digit_rows(boxes, [6, 5, 4]), None)
 
-    # Asked for one number, the tallest band is read - and its six digits
-    # then fail the five wanted, so read() discards the pass.  That is how
-    # the Waasi graphic asked for a single number is refused.
-    one = special._digit_rows(boxes, [5])
-    check("extra band: the tallest band is the one read",
-          one[0][0] if one else None, "615749")
+    # Asked for one number when the picture plainly shows two, the pass says
+    # nothing: the second band has as many digits as a number and is as tall
+    # as one, so it is never set aside.  That is how the Waasi graphic asked
+    # for a single number is refused rather than half-printed.
+    check("extra band: a second real number is never set aside",
+          special._digit_rows(boxes, [5]), None)
 
     # The draw-number pill on the Waasi graphic is only just too short to be
     # taken for big digits.  On a day it is not, it must not cost the pass:
     # the two tallest bands are the numbers, read top to bottom as before.
     tall_pill = [box("0001", 46, 777, 229)]
     rows = special._digit_rows(pills + tall_pill + bottom + top, [6, 5])
-    check("extra band: a third, shorter band is set aside",
+    check("extra band: a short pill with too few digits is set aside",
           [t for t, _, _ in rows] if rows else None, ["615749", "94299"])
+
+    # But a band that could be a number is not: the site adding a second
+    # number to a graphic must refuse the pass, never print one of the two.
+    second = [box(d, 90, 700 + i * 120, 180) for i, d in enumerate("94161")]
+    first = [box(d, 100, 700 + i * 120, 470) for i, d in enumerate("53016")]
+    check("extra band: a second full-size number refuses the pass",
+          special._digit_rows(first + second, [5]), None)
+    tall_short_text = [box("0001", 95, 777, 229)]          # four digits, but as tall as the numbers
+    check("extra band: a band as tall as the numbers refuses the pass",
+          special._digit_rows(first + tall_short_text, [5]), None)
+
+
+def test_graphic_must_show_its_draw_number_and_date() -> None:
+    """A picture whose own draw number and date cannot be read is refused.
+
+    The reader is given a stand-in recogniser, so this runs without the OCR
+    engine: five big digits with no pills must be refused, and the same
+    digits with the pills must be accepted and checked against the draw.
+    """
+    from lotto import special
+
+    def digits_only(img):
+        found = []
+        for i, d in enumerate("53016"):
+            x = 600 + i * 120
+            found.append(([[x, 420], [x + 60, 420], [x + 60, 520], [x, 520]], d, 0.99))
+        return found, 0.0
+
+    def with_pills(img):
+        found, t = digits_only(img)
+        found.append(([[1030, 130], [1150, 130], [1150, 165], [1030, 165]], "3280", 0.99))
+        found.append(([[560, 130], [760, 130], [760, 165], [560, 165]], "2026.09.10", 0.99))
+        return found, t
+
+    data = (FIXTURES / "special" / "SB_3280_2026-09-10.jpg").read_bytes()
+    real = special._ocr, special._ocr_error
+    try:
+        special._ocr, special._ocr_error = digits_only, None
+        got = special.read(data, want=5, draw_no="3280", draw_date="2026-09-10")
+        check("pills: no draw number or date seen -> refused", got.ok, False)
+        check("pills: the reason says so", "could not both be read" in got.reason, True)
+
+        special._ocr = with_pills
+        got = special.read(data, want=5, draw_no="3280", draw_date="2026-09-10")
+        check("pills: seen and matching -> accepted", (got.ok, "".join(got.digits)), (True, "53016"))
+        got = special.read(data, want=5, draw_no="3281", draw_date="2026-09-10")
+        check("pills: seen and not matching -> refused", (got.ok, got.mismatch), (False, True))
+    finally:
+        special._ocr, special._ocr_error = real
+
+
+def test_typed_numbers_must_be_the_right_way_round() -> None:
+    """"fix waasi bonus" takes 615749+94299; swapped or run together it is
+    refused, at the command and again by the sheet check."""
+    import tempfile
+    from pathlib import Path as _Path
+    from types import SimpleNamespace
+
+    from lotto import cli, store
+    from lotto.models import Draw
+
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "waasi"][0]
+
+    def args(value, key="waasi"):
+        return SimpleNamespace(key=key, field="bonus", value=value, date="2026-10-01",
+                               today=False, yesterday=False, ask=False)
+
+    real = store.OVERRIDE_DIR
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            store.OVERRIDE_DIR = _Path(tmp)
+            check("fix: the right shape is saved", cli.cmd_fix(args("615749+94299"), cfg), 0)
+            check("fix: a space works as the separator too", cli.cmd_fix(args("615749 94299"), cfg), 0)
+            check("fix: the numbers swapped are refused", cli.cmd_fix(args("94299+615749"), cfg), 2)
+            check("fix: one run of digits is refused (order unknown)",
+                  cli.cmd_fix(args("61574994299"), cfg), 2)
+            check("fix: a short number is refused", cli.cmd_fix(args("61574+94299"), cfg), 2)
+            check("fix: a single-number lottery takes just its digits",
+                  cli.cmd_fix(args("94150", key="super_ball"), cfg), 0)
+            check("fix: a single-number lottery refuses a wrong length",
+                  cli.cmd_fix(args("9415", key="super_ball"), cfg), 2)
+            saved = store.load_overrides(__import__("datetime").date(2026, 10, 1))
+            check("fix: stored with the split kept", saved["waasi"]["bonus"], "615749+94299")
+        finally:
+            store.OVERRIDE_DIR = real
+
+    # The sheet check sees the split too, so a hand-edited override that is
+    # the wrong way round is caught before anything prints.
+    good = Draw(key="waasi", source="DLB", draw_no="1", tiers=[["39", "48"]], letter="Y",
+                super_number="09")
+    store.apply_overrides(good, {"bonus": "615749+94299"})
+    check("override: parts recorded", good.bonus_parts, [6, 5])
+    check("override: right way round passes", validate.check_draw(good, spec).ok, True)
+    swapped = Draw(key="waasi", source="DLB", draw_no="1", tiers=[["39", "48"]], letter="Y",
+                   super_number="09")
+    store.apply_overrides(swapped, {"bonus": "94299+615749"})
+    report = validate.check_draw(swapped, spec)
+    check("override: wrong way round is refused", report.ok, False)
+    check("override: and says why", any("wrong order" in e for e in report.errors), True)
+    flat = Draw(key="waasi", source="DLB", draw_no="1", tiers=[["39", "48"]], letter="Y",
+                super_number="09")
+    store.apply_overrides(flat, {"bonus": "94150"})
+    check("override: a single number keeps working", (flat.bonus, flat.bonus_parts),
+          (list("94150"), []))
 
 
 def test_digit_row_never_takes_a_short_box_or_odd_digits() -> None:
@@ -527,11 +632,11 @@ def test_hand_entry_asks_twice_and_checks_the_shape() -> None:
         waasi = Draw(key="waasi", source="DLB", name_en="Waasi", draw_no="1",
                      bonus_image="https://example/DLB_WS_SPECIAL_DRAW.jpg")
         builtins.input = scripted(["1", "615749", "615749", "94299", "94299"])
-        check("hand entry: two numbers come back as one run of digits, in order",
-              cli._ask_special(waasi, [6, 5], day), "61574994299")
+        check("hand entry: two numbers come back joined with a +, in order",
+              cli._ask_special(waasi, [6, 5], day), "615749+94299")
         builtins.input = scripted(["1", "61574", "615749", "615749", "9429", "94299", "94299"])
         check("hand entry: each number is checked for its own length",
-              cli._ask_special(waasi, [6, 5], day), "61574994299")
+              cli._ask_special(waasi, [6, 5], day), "615749+94299")
         builtins.input = scripted(["1", "615749", "615749", ""])
         check("hand entry: blank at the second number declines",
               cli._ask_special(waasi, [6, 5], day), None)
@@ -938,6 +1043,8 @@ def main() -> int:
         test_validation_catches_bad_data,
         test_special_number_reading,
         test_two_bands_are_read_top_to_bottom,
+        test_graphic_must_show_its_draw_number_and_date,
+        test_typed_numbers_must_be_the_right_way_round,
         test_digit_row_never_takes_a_short_box_or_odd_digits,
         test_a_dropped_digit_is_not_counted_as_disagreement,
         test_hand_entry_names_the_day,

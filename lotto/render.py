@@ -92,7 +92,11 @@ def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
     gap = _gap_for(draw, cfg)
     out = '<div class="tier" style="--gap:{}em">{}</div>'.format(gap, body)
     if draw.bonus:
-        groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
+        # The draw knows its own split when the numbers were read off the
+        # picture or typed in; an older archive falls back to the rule.
+        groups = draw.bonus_parts
+        if sum(groups) != len(draw.bonus):
+            groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
         numbers = [
             "".join('<span class="b">{}</span>'.format(_esc(d)) for d in part)
             for part in validate.bonus_groups(draw.bonus, groups)
@@ -246,6 +250,9 @@ _WARN_PT = 7.5
 _WARN_LINE_MM = _WARN_PT * 1.2 * _PT_MM
 _WARN_MARGIN_MM = 2.0
 _WARNINGS_ON_SHEET = 2
+# Two lines of 7.5pt type across the page hold about 270 characters; a longer
+# warning is cut short with an ellipsis rather than clipped without a sign.
+_WARN_MAX_CHARS = 250
 
 
 def _warnings_mm(count: int) -> float:
@@ -545,6 +552,10 @@ def render(sheet: Sheet, cfg: Config, *, warnings: list | None = None) -> str:
             shown = shown[:_WARNINGS_ON_SHEET - 1] + [
                 "and {} more - see the run log".format(left_out)
             ]
+        shown = [
+            w if len(str(w)) <= _WARN_MAX_CHARS else str(w)[:_WARN_MAX_CHARS - 1] + "\u2026"
+            for w in shown
+        ]
         items = "".join("<div>! {}</div>".format(_esc(w)) for w in shown)
         warn_block = '<div class="warn">{}</div>'.format(items)
 

@@ -214,8 +214,20 @@ def _digit_rows(boxes, wants: list[int]):
         def typical_height(band):
             heights = sorted(b["h"] for b in band)
             return heights[len(heights) // 2]
-        bands = sorted(bands, key=typical_height, reverse=True)[:len(wants)]
-        bands.sort(key=lambda band: band[0]["y"])
+        ranked = sorted(bands, key=typical_height, reverse=True)
+        kept, extra = ranked[:len(wants)], ranked[len(wants):]
+        # Only a band that cannot be a number is set aside: too few digits
+        # for any number wanted AND clearly shorter than the numbers kept.
+        # The pill is both (four digits, about two thirds the height).  A
+        # band that could be a number - a second one the site has added -
+        # refuses the pass instead, so that the sheet never shows one number
+        # where the picture shows two.
+        shortest_kept = min(typical_height(band) for band in kept)
+        for band in extra:
+            digits = sum(len(b["text"]) for b in band)
+            if digits >= min(wants) or typical_height(band) >= 0.80 * shortest_kept:
+                return None
+        bands = sorted(kept, key=lambda band: band[0]["y"])
     return [_read_band(band, want) for band, want in zip(bands, wants)]
 
 
@@ -453,9 +465,14 @@ def read(
                 break
             texts += [t or "" for t, _, _ in rows]
             confs += [c for _, c, _ in rows]
-            if seen_draw is None:
+            # The draw number and date are on the full picture, not the
+            # crops.  Whichever pass reads each first is kept; a pass that
+            # saw neither must not wipe out one that did.
+            if len(pictures) == 1:
                 used = [b for _, _, band in rows for b in band]
-                seen_draw, seen_date = _meta(boxes, ignore=used)
+                draw_seen, date_seen = _meta(boxes, ignore=used)
+                seen_draw = seen_draw or draw_seen
+                seen_date = seen_date or date_seen
         readings.append((tuple(texts), min(confs) if confs else 0.0))
 
     # A reading with the wrong number of digits means the detector missed one,
@@ -506,11 +523,20 @@ def read(
             ),
             seen_draw, seen_date, weakest=weakest,
         )
-    if seen_draw and seen_draw.lstrip("0") != str(draw_no).lstrip("0"):
+    # The graphic has to prove which draw it is.  Every one collected so far
+    # prints both its draw number and its date, and both have always been
+    # read, so insisting on them costs nothing - and a picture with the
+    # pills missing or unreadable is one that cannot be checked.
+    if not seen_draw or not seen_date:
+        return SpecialRead([], False, confidence,
+                           "the draw number and date printed on the graphic could not both "
+                           "be read, so it cannot be checked against the draw",
+                           seen_draw, seen_date, weakest=weakest)
+    if seen_draw.lstrip("0") != str(draw_no).lstrip("0"):
         return SpecialRead([], False, confidence,
                            f"graphic is for draw {seen_draw}, expected {draw_no}",
                            seen_draw, seen_date, mismatch=True, weakest=weakest)
-    if seen_date and seen_date != draw_date:
+    if seen_date != draw_date:
         return SpecialRead([], False, confidence,
                            f"graphic is dated {seen_date}, expected {draw_date}",
                            seen_draw, seen_date, mismatch=True, weakest=weakest)

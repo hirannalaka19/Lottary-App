@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -103,9 +104,13 @@ def apply_overrides(draw: Draw, values: dict) -> None:
     for field, value in values.items():
         if field == "bonus":
             # Plain 0-9 only.  isdigit() would also let through full-width
-            # and other scripts' digits, which would then be printed.
-            raw = "".join(str(v) for v in value) if isinstance(value, (list, tuple)) else str(value or "")
-            draw.bonus = [c for c in raw if c in "0123456789"]
+            # and other scripts' digits, which would then be printed.  Two
+            # numbers are written "615749+94299" - the split is kept, so the
+            # checker can see the numbers are the right way round.
+            raw = "+".join(str(v) for v in value) if isinstance(value, (list, tuple)) else str(value or "")
+            parts = [p for p in re.split(r"[^0-9]+", raw) if p]
+            draw.bonus = list("".join(parts))
+            draw.bonus_parts = [len(p) for p in parts] if len(parts) > 1 else []
             draw.bonus_source = "manual"
             draw.bonus_label = draw.bonus_label or "Special"
             # A failed read's note - or a failed download's - would otherwise

@@ -89,9 +89,11 @@ a message instead of a wrong page. The common ones:
             LotteryResultsSheet.exe fix super_ball bonus <digits> --date <date>
             LotteryResultsSheet.exe --date <date>
 
-        For Waasi give both numbers together, the E-Bike one first:
+        For Waasi give both numbers with a + between, the E-Bike one
+        first - each has to be the right length, so they cannot be
+        swapped by accident:
 
-            LotteryResultsSheet.exe fix waasi bonus 61574994299 --date <date>
+            LotteryResultsSheet.exe fix waasi bonus 615749+94299 --date <date>
 
   "No Microsoft Edge or Google Chrome installation was found"
         Install Edge or Chrome on this PC.

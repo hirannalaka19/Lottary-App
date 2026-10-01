@@ -103,6 +103,7 @@ def _resolve_special(draw: Draw, wants: list, target: date) -> None:
     )
     if result.ok:
         draw.bonus = result.digits
+        draw.bonus_parts = list(result.groups)
         draw.bonus_source = "image"
         log.info(
             "%s special number %s (confidence %.3f)",

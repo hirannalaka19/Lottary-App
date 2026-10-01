@@ -173,6 +173,18 @@ def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
         if not re.fullmatch(r"[0-9]", d):
             r.error("{}: bonus value {!r} is not a single digit".format(where, d))
 
+    # When the numbers came with their split - read off the picture, or typed
+    # with a "+" between - it must match the rule, or they are the wrong way
+    # round: 94299+615749 has the right eleven digits and prints the wrong
+    # two numbers.
+    if draw.bonus and draw.bonus_parts and want_groups and draw.bonus_parts != want_groups:
+        r.error(
+            "{}: the special numbers are {} digits but {} was expected - "
+            "they may be in the wrong order".format(
+                where, describe_bonus(draw.bonus_parts), describe_bonus(want_groups)
+            )
+        )
+
     if draw.bonus_image and not draw.bonus:
         # Name the day on the command.  "fix" writes the correction into the
         # file for whichever day it is given and falls back to today, so a
