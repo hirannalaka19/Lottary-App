@@ -40,7 +40,7 @@ Requires Python 3.10 or newer, and Microsoft Edge or Google Chrome
 
 ## What goes on the sheet
 
-Seventeen rows, in this order — eight from NLB, then nine from DLB:
+Eighteen rows, in this order — nine from NLB, then nine from DLB:
 
 | # | Sinhala | Lottery | Site |
 |---|---------|---------|------|
@@ -52,15 +52,16 @@ Seventeen rows, in this order — eight from NLB, then nine from DLB:
 | 6 | ජය | NLB Jaya | NLB |
 | 7 | අද සම්පත | Ada Sampatha | NLB |
 | 8 | සුභ දවසක් | Suba-dawasak | NLB |
-| 9 | ශනිදා | Shanida | DLB |
-| 10 | ලග්න | Lagna Wasana | DLB |
-| 11 | ධන සම්පත | Supiri Dhana Sampatha | DLB |
-| 12 | සුපර් බෝල් | Super Ball | DLB |
-| 13 | කෝටිපති කප්රුක | Kapruka | DLB |
-| 14 | අද කෝටිපති | Ada Kotipathi | DLB |
-| 15 | සසිරි | Sasiri | DLB |
-| 16 | වාසි | Waasi | DLB |
-| 17 | ජය සම්පත | Jaya Sampatha | DLB |
+| 9 | ආයුබෝ | Ayubo | NLB |
+| 10 | ශනිදා | Shanida | DLB |
+| 11 | ලග්න | Lagna Wasana | DLB |
+| 12 | ධන සම්පත | Supiri Dhana Sampatha | DLB |
+| 13 | සුපර් බෝල් | Super Ball | DLB |
+| 14 | කෝටිපති කප්රුක | Kapruka | DLB |
+| 15 | අද කෝටිපති | Ada Kotipathi | DLB |
+| 16 | සසිරි | Sasiri | DLB |
+| 17 | වාසි | Waasi | DLB |
+| 18 | ජය සම්පත | Jaya Sampatha | DLB |
 
 The draw date is printed large in Sinhala with the day name, e.g.
 **2026 අගෝස්තු 24 සඳුදා**, both above and below the table, with the sheet
@@ -118,7 +119,9 @@ special-number graphics are kept in `data\special\`, and every run is logged in
 ## How the special numbers are handled
 
 Super Ball and Shanida publish their five-digit special number as a graphic,
-and Waasi publishes two in one graphic — a six-digit E-Bike number above a
+Ayubo's three small numbers (Millionaire, Lakshapathi, Gold Coins) are
+printed side by side the same way, read straight from nlb.lk; and Waasi
+publishes two in one graphic — a six-digit E-Bike number above a
 five-digit Rs. 25,000 number — which print side by side under its row. The
 app reads them offline (no internet service involved) and only accepts them if:
 
@@ -222,7 +225,7 @@ Everything adjustable lives in **`config.yaml`**:
   * `show_header_date: false` leaves the top one off, `show_footer_date: false`
     the bottom one, and `footer_show_code: false` drops the repeated code box.
   * `show_header_date_iso: true` adds a small `2026-08-24` under each.
-* `lotteries` — the seventeen rows: their Sinhala names, the order they print in,
+* `lotteries` — the eighteen rows: their Sinhala names, the order they print in,
   zero-padding, and the checks applied to each
 
 To move a row, move its block in the `lotteries` list. To change a Sinhala
@@ -285,7 +288,7 @@ exactly what moved.
 ## How it is put together
 
 ```
-config.yaml              the seventeen rows, the layout, the sheet code
+config.yaml              the eighteen rows, the layout, the sheet code
 run.bat / setup.bat      what you double-click
 install_schedule.ps1     sets up the daily Windows task
 lotto\

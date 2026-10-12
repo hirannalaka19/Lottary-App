@@ -5,7 +5,7 @@
 
 WHAT THIS DOES
 --------------
-Every day it collects the results of all 17 lotteries from nlb.lk and
+Every day it collects the results of all 18 lotteries from nlb.lk and
 dlb.lk, puts them on one A4 page in the usual layout, and saves it as a
 PDF you can print.
 
@@ -28,7 +28,7 @@ It asks which day you want:
 
     Choose 1, 2 or 3 [1]:
 
-Press Enter for today. The seventeen results scroll past, and the PDF
+Press Enter for today. The eighteen results scroll past, and the PDF
 opens by itself. Press Enter again to close the window.
 
 To skip the question, run it from a Command Prompt with
@@ -119,7 +119,7 @@ Open  config.yaml  in Notepad. You can change:
 
     sheet_code        the code in the box at the top right (now "SK")
     layout            type sizes, column widths, table height
-    lotteries         the seventeen rows, their Sinhala names and order
+    lotteries         the eighteen rows, their Sinhala names and order
 
 Save the file and run the program again.
 

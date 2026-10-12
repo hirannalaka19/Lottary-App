@@ -97,12 +97,51 @@ def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
         groups = draw.bonus_parts
         if sum(groups) != len(draw.bonus):
             groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
+        parts = validate.bonus_groups(draw.bonus, groups)
         numbers = [
             "".join('<span class="b">{}</span>'.format(_esc(d)) for d in part)
-            for part in validate.bonus_groups(draw.bonus, groups)
+            for part in parts
         ]
-        out += '<div class="bonus">{}</div>'.format('<span class="bgap"></span>'.join(numbers))
+        gap, group_gap = _bonus_gaps_for(parts, cfg)
+        out += '<div class="bonus" style="--bg:{}em;--bgg:{}em">{}</div>'.format(
+            gap, group_gap, '<span class="bgap"></span>'.join(numbers)
+        )
     return out
+
+
+def _numbers_column_mm(cfg: Config) -> float:
+    """Width of the middle column's content, in mm."""
+    lay = cfg.layout
+    page_w = 210.0 if str(lay.get("page", "A4")).upper() == "A4" else 216.0
+    usable_mm = page_w - 2 * float(lay.get("margin_side_mm", 14))
+    return usable_mm * float(lay.get("col_numbers_pct", 62.0)) / 100.0 - 3.0
+
+
+def _bonus_width_em(parts: list, gap: float, group_gap: float) -> float:
+    """How wide a line of small numbers is, in em of the small type."""
+    digits = sum(len(p) for p in parts)
+    return digits * (_DIGIT_EM + 2 * gap) + max(0, len(parts) - 1) * group_gap
+
+
+def _bonus_gaps_for(parts: list, cfg: Config) -> tuple[float, float]:
+    """Spacing for the small numbers: as asked for, unless the line is too long.
+
+    Ayubo prints seventeen small digits in three numbers on one line, which
+    at the usual spacing would run past the column - and the cell clips
+    rather than wraps, so the end of the last number would simply vanish.
+    The spacing is closed up just enough to fit instead.
+    """
+    lay = cfg.layout
+    gap = float(lay.get("bonus_gap_em", 0.55))
+    group_gap = float(lay.get("bonus_group_gap_em", 2.2))
+    em_mm = float(lay.get("bonus_pt", 9)) * _PT_MM
+    available = _numbers_column_mm(cfg) / em_mm * 0.95
+    digits = sum(len(p) for p in parts)
+    spacing = _bonus_width_em(parts, gap, group_gap) - digits * _DIGIT_EM
+    if spacing <= 0 or _bonus_width_em(parts, gap, group_gap) <= available:
+        return gap, group_gap
+    factor = max(0.2, (available - digits * _DIGIT_EM) / spacing)
+    return round(gap * factor, 3), round(group_gap * factor, 3)
 
 
 # Approximate widths, in em, of the bold capitals used in the right column.
@@ -441,8 +480,8 @@ td.nums .bonus {{
     margin-top: 0.6mm;
     white-space: nowrap;
 }}
-td.nums .b {{ display: inline-block; margin: 0 {bonus_gap}em; }}
-td.nums .bgap {{ display: inline-block; width: {bonus_group_gap}em; }}
+td.nums .b {{ display: inline-block; margin: 0 var(--bg, {bonus_gap}em); }}
+td.nums .bgap {{ display: inline-block; width: var(--bgg, {bonus_group_gap}em); }}
 
 td.extra .letter {{
     font-size: {extra_pt}pt;

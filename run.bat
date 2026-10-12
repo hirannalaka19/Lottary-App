@@ -12,13 +12,17 @@ REM    run.bat reprint 2026-08-22    rebuild a PDF already collected
 REM ====================================================================
 setlocal
 cd /d "%~dp0"
+REM The OCR library has no build for Python 3.13 or later, so the app keeps
+REM its own Python 3.12 in .venv (made by setup.bat) and uses it when there.
+set "PY=python"
+if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
 set PYTHONUTF8=1
 chcp 65001 >nul 2>&1
 
 if "%~1"=="" (
-    python -m lotto run --open --ask
+    %PY% -m lotto run --open --ask
 ) else (
-    python -m lotto %*
+    %PY% -m lotto %*
 )
 
 set RC=%ERRORLEVEL%

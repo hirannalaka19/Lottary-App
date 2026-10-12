@@ -113,11 +113,66 @@ def test_dlb_waasi() -> None:
           "DLB_WS_SPECIAL_DRAW" in (row.bonus_image or ""), True)
 
 
+def test_nlb_ayubo() -> None:
+    """Ayubo, new on 2026-10-12: a letter, four digits, and three captioned
+    numbers underneath - all three kept, in the site's order."""
+    html = (FIXTURES / "nlb-2026-10-12.html").read_text(encoding="utf-8")
+    day, rows = nlb.parse(html)
+    check("nlb 2026-10-12: draw date", day, "2026-10-12")
+    row = rows.get("Ayubo")
+    if row is None:
+        failures.append("nlb: 'Ayubo' was not found on the 2026-10-12 page")
+        return
+    check("nlb Ayubo draw no", row.draw_no, "0001")
+    check("nlb Ayubo numbers", row.tiers, [["8", "6", "5", "0"]])
+    check("nlb Ayubo letter", row.letter, "K")
+    check("nlb Ayubo small numbers", "".join(row.bonus), "37128322427026765")
+    check("nlb Ayubo split", row.bonus_parts, [6, 5, 6])
+    check("nlb Ayubo captions", row.bonus_labels,
+          ["Millionaire Number", "Lakshapathi Number", "Gold Coins"])
+    check("nlb Ayubo nothing noted as ignored", row.notes, [])
+
+    # Built the way the app builds it, against its rule, it passes.
+    from lotto import build
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "ayubo"][0]
+    groups, _ = validate._expected_bonus(spec["expect"]["bonus"])
+    build._keep_groups(row, groups)
+    row.key = "ayubo"
+    check("validate: Ayubo with all three numbers passes", validate.check_draw(row, spec).ok, True)
+
+
+def test_extra_groups_beyond_the_rule_are_left_off() -> None:
+    """A lottery whose rule names one small number keeps only the first
+    captioned group, as it always has, and notes the rest."""
+    from lotto import build
+    from lotto.models import Draw
+
+    d = Draw(key="dhana_nidhanaya", source="NLB", bonus=list("38979999"), bonus_source="html",
+             bonus_parts=[4, 4], bonus_labels=["Sunday Bonus", "Promotional Draw"])
+    build._keep_groups(d, [4])
+    check("groups: first one kept", (d.bonus, d.bonus_parts), (list("3897"), []))
+    check("groups: the rest noted", d.notes, ["extra bonus group ignored: Promotional Draw"])
+    build._keep_groups(d, [4])
+    check("groups: running it twice changes nothing", (d.bonus, len(d.notes)), (list("3897"), 1))
+
+    # Ayubo short of one number is refused, not printed with a gap.
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "ayubo"][0]
+    short = Draw(key="ayubo", source="NLB", draw_no="2", tiers=[["8", "6", "5", "0"]], letter="K",
+                 bonus=list("37128322427"), bonus_source="html", bonus_parts=[6, 5])
+    check("validate: Ayubo missing its third number is refused",
+          validate.check_draw(short, spec).ok, False)
+
+
 def test_config_covers_both_sites() -> None:
     cfg = load()
-    check("config: number of rows on the sheet", len(cfg.lotteries), 17)
-    nlb_html = (FIXTURES / "nlb-2026-08-23.html").read_text(encoding="utf-8")
-    _, nlb_rows = nlb.parse(nlb_html)
+    check("config: number of rows on the sheet", len(cfg.lotteries), 18)
+    # Ayubo began on 2026-10-12, so the NLB names come from both saved pages.
+    nlb_rows: set = set()
+    for name in ("nlb-2026-08-23.html", "nlb-2026-10-12.html"):
+        _, rows = nlb.parse((FIXTURES / name).read_text(encoding="utf-8"))
+        nlb_rows |= set(rows)
     # Waasi began on 2026-10-01, so the DLB names come from both saved pages.
     dlb_names: set = set()
     for name in ("dlb-2026-08-23.html", "dlb-2026-10-01.html"):
@@ -906,6 +961,20 @@ def test_sheet_stays_on_one_page() -> None:
                     rows, warnings, row, need
                 )
             )
+    # The longest line of small numbers any lottery can have still fits the
+    # middle column - the cell clips rather than wraps.
+    column = render._numbers_column_mm(cfg)
+    em = float(lay.get("bonus_pt", 9)) * 25.4 / 72
+    for spec in cfg.lotteries:
+        groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
+        if not groups:
+            continue
+        parts = ["0" * n for n in groups]
+        width = render._bonus_width_em(parts, *render._bonus_gaps_for(parts, cfg)) * em
+        if width > column:
+            failures.append("layout: {}'s small numbers need {:.1f}mm of {:.1f}mm".format(
+                spec["key"], width, column))
+
     # And a warning no longer costs a second page: the table gives it room.
     if render._table_height_mm(cfg, 1) >= render._table_height_mm(cfg, 0):
         failures.append("layout: a warning should take its room from the table")
@@ -1037,6 +1106,8 @@ def main() -> int:
         test_nlb,
         test_dlb,
         test_dlb_waasi,
+        test_nlb_ayubo,
+        test_extra_groups_beyond_the_rule_are_left_off,
         test_config_covers_both_sites,
         test_zodiac_names,
         test_bonus_rule_reads_one_or_several_numbers,

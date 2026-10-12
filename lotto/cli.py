@@ -137,8 +137,10 @@ def _print_table(sheet: Sheet, cfg: config.Config) -> None:
         line = "  {:<24} {:>6}  {:<34} {}".format(d.name_si, d.draw_no, nums, extra)
         print(line)
         if d.bonus:
-            rule = (specs.get(d.key, {}).get("expect") or {}).get("bonus", 0)
-            groups, _ = validate._expected_bonus(rule)
+            groups = d.bonus_parts
+            if sum(groups) != len(d.bonus):
+                rule = (specs.get(d.key, {}).get("expect") or {}).get("bonus", 0)
+                groups, _ = validate._expected_bonus(rule)
             shown = "   ".join(" ".join(part) for part in validate.bonus_groups(d.bonus, groups))
             print("  {:<24} {:>6}  {:<34} ({})".format("", "", shown, d.bonus_source))
     print()

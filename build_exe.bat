@@ -11,10 +11,14 @@ REM ====================================================================
 setlocal
 cd /d "%~dp0"
 set PYTHONUTF8=1
+REM The OCR library has no build for Python 3.13 or later, so the app keeps
+REM its own Python 3.12 in .venv (made by setup.bat) and uses it when there.
+set "PY=python"
+if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
 
 echo.
 echo  Making sure PyInstaller is available...
-python -m pip install --quiet --upgrade pyinstaller
+%PY% -m pip install --quiet --upgrade pyinstaller
 if errorlevel 1 goto :failed
 
 REM PyInstaller wipes its output folder before writing, and the settings
@@ -34,7 +38,7 @@ if exist "dist" (
 echo.
 echo  Building. This takes a few minutes, please wait...
 echo.
-python -m PyInstaller --noconfirm LotteryResultsSheet.spec
+%PY% -m PyInstaller --noconfirm LotteryResultsSheet.spec
 if errorlevel 1 goto :failed
 
 echo.

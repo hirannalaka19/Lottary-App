@@ -177,7 +177,8 @@ def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
     # with a "+" between - it must match the rule, or they are the wrong way
     # round: 94299+615749 has the right eleven digits and prints the wrong
     # two numbers.
-    if draw.bonus and draw.bonus_parts and want_groups and draw.bonus_parts != want_groups:
+    if (draw.bonus and draw.bonus_parts and want_groups
+            and len(draw.bonus) == sum(want_groups) and draw.bonus_parts != want_groups):
         r.error(
             "{}: the special numbers are {} digits but {} was expected - "
             "they may be in the wrong order".format(

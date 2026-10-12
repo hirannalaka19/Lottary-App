@@ -10,7 +10,10 @@ The NLB markup is well labelled, e.g.
       </ol></div></td>
 
 Groups that follow a <span> caption ("Sunday Bonus", "Promotional Draw")
-are bonus rows and are printed small underneath the main numbers.
+are bonus rows and are printed small underneath the main numbers.  Most
+lotteries have at most one; Ayubo has three - "Millionaire Number",
+"Lakshapathi Number" and "Gold Coins" - so every group is kept, in order,
+and the lottery's rule in config.yaml decides how many of them are printed.
 """
 from __future__ import annotations
 
@@ -135,9 +138,8 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
 
         tiers, bonuses, extra = _parse_groups(tds[1])
 
-        bonus_label, bonus_numbers = (None, [])
-        if bonuses:
-            bonus_label, bonus_numbers = bonuses[0]
+        bonus_label = bonuses[0][0] if bonuses else None
+        bonus_numbers = [n for _, group in bonuses for n in group]
 
         out[name] = Draw(
             key="",
@@ -152,7 +154,8 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
             bonus_label=bonus_label,
             bonus=bonus_numbers,
             bonus_source="html" if bonus_numbers else None,
-            notes=[f"extra bonus group ignored: {lbl}" for lbl, _ in bonuses[1:]],
+            bonus_parts=[len(group) for _, group in bonuses] if len(bonuses) > 1 else [],
+            bonus_labels=[lbl for lbl, _ in bonuses],
         )
 
     if not out:

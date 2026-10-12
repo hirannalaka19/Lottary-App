@@ -58,6 +58,27 @@ def _pad(draw: Draw, width: int) -> None:
         draw.super_number = draw.super_number.zfill(width)
 
 
+def _keep_groups(draw: Draw, want_groups: list) -> None:
+    """Print only as many of the site's small number groups as the rule names.
+
+    nlb.lk now and then shows a second captioned group under a lottery that
+    normally has one - a promotional draw on top of the Sunday bonus.  Those
+    have always been left off with a note, and still are: the first groups,
+    up to the rule's count, are kept.  Ayubo's rule names all three of its.
+    """
+    if draw.bonus_source != "html" or not want_groups or not draw.bonus_parts:
+        return
+    keep = len(want_groups)
+    if len(draw.bonus_parts) <= keep:
+        return
+    kept = draw.bonus_parts[:keep]
+    for label in draw.bonus_labels[keep:]:
+        draw.notes.append("extra bonus group ignored: {}".format(label))
+    draw.bonus = draw.bonus[:sum(kept)]
+    draw.bonus_parts = kept if keep > 1 else []
+    draw.bonus_labels = draw.bonus_labels[:keep]
+
+
 def _resolve_special(draw: Draw, wants: list, target: date) -> None:
     """Read the DLB special-number graphic, if this draw has one.
 
@@ -192,6 +213,7 @@ def assemble(
         # is no point downloading the graphic and reading it again - and a
         # failed read would only add a warning about a value we already have.
         typed_in = "bonus" in overrides.get(key, {})
+        _keep_groups(draw, want_groups)
         if read_special and want_groups and not typed_in:
             _resolve_special(draw, want_groups, target)
         if key in overrides:

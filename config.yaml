@@ -30,22 +30,22 @@ layout:
   col_numbers_pct: 59.5   # middle column (winning numbers)
   col_extra_pct: 15.5     # right column (letter / super no / zodiac)
   font_family: "Nirmala UI"     # Windows font with full Sinhala support
-  # Seventeen rows share one page, so every size here is set for that; the
+  # Eighteen rows share one page, so every size here is set for that; the
   # sheet-fits-one-page test refuses sizes that would spill.  Every row is
   # given the same height, whatever is in it.
   name_pt: 11
   drawno_pt: 8
-  number_pt: 17
+  number_pt: 16
   number_gap_em: 0.70       # space either side of each number - raise for wider gaps
   number_gap_min_em: 0.16   # long rows (Ada Sampatha, Jaya Sampatha) squeeze to this
-  bonus_pt: 8
+  bonus_pt: 7.5
   bonus_gap_em: 0.55        # space either side of the small bonus digits
   bonus_group_gap_em: 2.2   # space between two small numbers on one line (Waasi)
   extra_pt: 20
   extra_gap_em: 1.10        # space between the extra number and the letter
   extra_gap_min_em: 0.25    # squeezed to this when the letter is a wide M or W
-  zodiac_name_pt: 10
-  zodiac_icon_mm: 6.0
+  zodiac_name_pt: 9.5
+  zodiac_icon_mm: 5.5
   # table_height_mm: 245    # normally left out - the rows are stretched to
                             # fill whatever is left after the date blocks
   show_zodiac_icon: true
@@ -66,7 +66,7 @@ layout:
   show_footer: false        # set true to print the generation time at the bottom
 
 # ---------------------------------------------------------------------
-# The 17 rows of the sheet, in printing order.
+# The 18 rows of the sheet, in printing order.
 #
 #   source  : NLB or DLB
 #   match   : the lottery name as it appears on that website
@@ -140,6 +140,16 @@ lotteries:
     name_si: "සුභ දවසක්"
     pad: 2
     expect: { tiers: [3], zodiac: true, bonus: "optional:4" }
+
+  # A letter and four digits, and three numbers underneath: the
+  # Millionaire Number (6), the Lakshapathi Number (5) and Gold Coins (6),
+  # printed small, side by side, in that order.
+  - key: ayubo
+    source: NLB
+    match: "Ayubo"
+    name_si: "ආයුබෝ"
+    pad: 1
+    expect: { tiers: [4], letter: true, bonus: "6+5+6" }
 
   - key: shanida
     source: DLB
