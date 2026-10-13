@@ -141,7 +141,12 @@ def _print_table(sheet: Sheet, cfg: config.Config) -> None:
             if sum(groups) != len(d.bonus):
                 rule = (specs.get(d.key, {}).get("expect") or {}).get("bonus", 0)
                 groups, _ = validate._expected_bonus(rule)
-            shown = "   ".join(" ".join(part) for part in validate.bonus_groups(d.bonus, groups))
+            parts = validate.bonus_groups(d.bonus, groups)
+            labels = render.bonus_labels(specs.get(d.key, {}), parts)
+            shown = "   ".join(
+                ("{} - ".format(label) if label else "") + " ".join(part)
+                for part, label in zip(parts, labels)
+            )
             print("  {:<24} {:>6}  {:<34} ({})".format("", "", shown, d.bonus_source))
     print()
 

@@ -98,15 +98,29 @@ def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
         if sum(groups) != len(draw.bonus):
             groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
         parts = validate.bonus_groups(draw.bonus, groups)
+        labels = bonus_labels(spec, parts)
         numbers = [
-            "".join('<span class="b">{}</span>'.format(_esc(d)) for d in part)
-            for part in parts
+            ('<span class="blab">{} -</span>'.format(_esc(label)) if label else "")
+            + "".join('<span class="b">{}</span>'.format(_esc(d)) for d in part)
+            for part, label in zip(parts, labels)
         ]
-        gap, group_gap = _bonus_gaps_for(parts, cfg)
+        gap, group_gap = _bonus_gaps_for(parts, cfg, labels)
         out += '<div class="bonus" style="--bg:{}em;--bgg:{}em">{}</div>'.format(
             gap, group_gap, '<span class="bgap"></span>'.join(numbers)
         )
     return out
+
+
+def bonus_labels(spec: dict, parts: list) -> list[str]:
+    """The prize to print in front of each small number, or blanks.
+
+    Set with bonus_labels in config.yaml - Supiri Dhana Sampatha's are
+    ["200", "40"], printed "200 - 5 6 7   40 - 5 2 1".  They are only used
+    when there is exactly one per number, so a label can never end up in
+    front of the wrong one.
+    """
+    labels = [str(x) for x in (spec.get("bonus_labels") or [])]
+    return labels if len(labels) == len(parts) else [""] * len(parts)
 
 
 def _numbers_column_mm(cfg: Config) -> float:
@@ -117,13 +131,14 @@ def _numbers_column_mm(cfg: Config) -> float:
     return usable_mm * float(lay.get("col_numbers_pct", 62.0)) / 100.0 - 3.0
 
 
-def _bonus_width_em(parts: list, gap: float, group_gap: float) -> float:
+def _bonus_width_em(parts: list, gap: float, group_gap: float, labels=()) -> float:
     """How wide a line of small numbers is, in em of the small type."""
     digits = sum(len(p) for p in parts)
-    return digits * (_DIGIT_EM + 2 * gap) + max(0, len(parts) - 1) * group_gap
+    label_em = sum((len(x) + 2) * _DIGIT_EM + 0.3 for x in labels if x)
+    return digits * (_DIGIT_EM + 2 * gap) + max(0, len(parts) - 1) * group_gap + label_em
 
 
-def _bonus_gaps_for(parts: list, cfg: Config) -> tuple[float, float]:
+def _bonus_gaps_for(parts: list, cfg: Config, labels=()) -> tuple[float, float]:
     """Spacing for the small numbers: as asked for, unless the line is too long.
 
     Ayubo prints seventeen small digits in three numbers on one line, which
@@ -137,10 +152,11 @@ def _bonus_gaps_for(parts: list, cfg: Config) -> tuple[float, float]:
     em_mm = float(lay.get("bonus_pt", 9)) * _PT_MM
     available = _numbers_column_mm(cfg) / em_mm * 0.95
     digits = sum(len(p) for p in parts)
-    spacing = _bonus_width_em(parts, gap, group_gap) - digits * _DIGIT_EM
-    if spacing <= 0 or _bonus_width_em(parts, gap, group_gap) <= available:
+    fixed = digits * _DIGIT_EM + _bonus_width_em([], 0, 0, labels)
+    spacing = _bonus_width_em(parts, gap, group_gap, labels) - fixed
+    if spacing <= 0 or _bonus_width_em(parts, gap, group_gap, labels) <= available:
         return gap, group_gap
-    factor = max(0.2, (available - digits * _DIGIT_EM) / spacing)
+    factor = max(0.2, (available - fixed) / spacing)
     return round(gap * factor, 3), round(group_gap * factor, 3)
 
 
@@ -481,6 +497,7 @@ td.nums .bonus {{
     white-space: nowrap;
 }}
 td.nums .b {{ display: inline-block; margin: 0 var(--bg, {bonus_gap}em); }}
+td.nums .blab {{ display: inline-block; margin-right: 0.3em; }}
 td.nums .bgap {{ display: inline-block; width: var(--bgg, {bonus_group_gap}em); }}
 
 td.extra .letter {{

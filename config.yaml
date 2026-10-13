@@ -141,15 +141,16 @@ lotteries:
     pad: 2
     expect: { tiers: [3], zodiac: true, bonus: "optional:4" }
 
-  # A letter and four digits, and three numbers underneath: the
-  # Millionaire Number (6), the Lakshapathi Number (5) and Gold Coins (6),
-  # printed small, side by side, in that order.
+  # A letter and four digits.  The first draw also carried three numbers
+  # underneath - Millionaire (6), Lakshapathi (5) and Gold Coins (6) - and
+  # draw 2 none, so they print when the site shows them.  All three or none:
+  # a draw showing only some of them is refused rather than printed short.
   - key: ayubo
     source: NLB
     match: "Ayubo"
     name_si: "ආයුබෝ"
     pad: 1
-    expect: { tiers: [4], letter: true, bonus: "6+5+6" }
+    expect: { tiers: [4], letter: true, bonus: "optional:6+5+6" }
 
   - key: shanida
     source: DLB
@@ -165,12 +166,15 @@ lotteries:
     pad: 2
     expect: { tiers: [4], zodiac: true, bonus: 0 }
 
+  # From 2026-10-13 a "Super Win" graphic with two 3-digit numbers, for
+  # Rs. 200 and Rs. 40, printed small underneath when it is published.
   - key: supiri_dhana_sampatha
     source: DLB
     match: "Supiri Dhana Sampatha"
     name_si: "ධන සම්පත"
     pad: 1
-    expect: { tiers: [6], letter: true, bonus: 0 }
+    expect: { tiers: [6], letter: true, bonus: "optional:3+3" }
+    bonus_labels: ["200", "40"]    # printed "200 - 5 6 7   40 - 5 2 1"
 
   - key: super_ball
     source: DLB

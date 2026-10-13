@@ -142,6 +142,51 @@ def test_nlb_ayubo() -> None:
     check("validate: Ayubo with all three numbers passes", validate.check_draw(row, spec).ok, True)
 
 
+def test_ayubo_without_its_small_numbers() -> None:
+    """Draw 2 (2026-10-13) printed no small numbers at all; the row still
+    prints.  And Supiri Dhana Sampatha now links a special-draw graphic."""
+    cfg = load()
+    specs = {s["key"]: s for s in cfg.lotteries}
+    day, rows = nlb.parse((FIXTURES / "nlb-2026-10-13.html").read_text(encoding="utf-8"))
+    row = rows.get("Ayubo")
+    if row is None:
+        failures.append("nlb: 'Ayubo' was not found on the 2026-10-13 page")
+        return
+    check("nlb Ayubo draw 2", (row.draw_no, row.tiers, row.letter, row.bonus),
+          ("0002", [["2", "9", "7", "5"]], "J", []))
+    row.key = "ayubo"
+    check("validate: Ayubo with no small numbers prints",
+          validate.check_draw(row, specs["ayubo"]).ok, True)
+
+    day, rows = dlb.parse((FIXTURES / "dlb-2026-10-13.html").read_text(encoding="utf-8"))
+    sds = rows["Supiri Dhana Sampatha"]
+    check("dlb Supiri Dhana Sampatha carries a graphic",
+          "DLB_DS_SPECIAL_DRAW" in (sds.bonus_image or ""), True)
+    check("config: its rule is two 3-digit numbers",
+          validate._expected_bonus(specs["supiri_dhana_sampatha"]["expect"]["bonus"]), ([3, 3], True))
+
+
+def test_prize_labels_go_in_front_of_their_numbers() -> None:
+    """Supiri Dhana Sampatha prints "200 - 5 6 7   40 - 5 2 1"."""
+    import re as _re
+    from lotto import render
+    from lotto.models import Draw
+
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "supiri_dhana_sampatha"][0]
+    d = Draw(key="supiri_dhana_sampatha", source="DLB", draw_no="1047",
+             tiers=[["0", "4", "2", "6", "0", "7"]], letter="T",
+             bonus=list("567521"), bonus_parts=[3, 3], bonus_source="image")
+    cell = render._numbers_cell(d, cfg, spec)
+    bonus = _re.search(r'<div class="bonus"[^>]*>(.*?)</div>', cell).group(1)
+    text = " ".join(_re.sub(r"<[^>]+>", " ", bonus).split())
+    check("labels: each prize in front of its number", text, "200 - 5 6 7 40 - 5 2 1")
+    check("labels: none when the count does not match",
+          render.bonus_labels(spec, ["567521"]), [""])
+    check("labels: a lottery without them gets none",
+          render.bonus_labels({}, ["567", "521"]), ["", ""])
+
+
 def test_extra_groups_beyond_the_rule_are_left_off() -> None:
     """A lottery whose rule names one small number keeps only the first
     captioned group, as it always has, and notes the rest."""
@@ -308,6 +353,8 @@ def test_special_number_reading() -> None:
         ("SB_3280_2026-09-10.jpg", "3280", "2026-09-10", 5, "53016"),
         # Waasi: a 6-digit E-Bike number above a 5-digit Rs. 25,000 number.
         ("WS_1_2026-10-01.jpg", "1", "2026-10-01", [6, 5], "61574994299"),
+        # Supiri Dhana Sampatha's "Super Win": Rs. 200 number above Rs. 40 number.
+        ("DS_1047_2026-10-13.jpg", "1047", "2026-10-13", [3, 3], "567521"),
     ]
     for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()
@@ -1108,6 +1155,8 @@ def main() -> int:
         test_dlb_waasi,
         test_nlb_ayubo,
         test_extra_groups_beyond_the_rule_are_left_off,
+        test_ayubo_without_its_small_numbers,
+        test_prize_labels_go_in_front_of_their_numbers,
         test_config_covers_both_sites,
         test_zodiac_names,
         test_bonus_rule_reads_one_or_several_numbers,

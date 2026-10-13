@@ -337,7 +337,7 @@ def _digit_boxes(base, wants: list[int]):
     w, h = base.size
     white = a.min(axis=2) >= _WHITE
 
-    rows = np.where(white.sum(axis=1) >= w * 0.20)[0]
+    rows = np.where(white.sum(axis=1) >= w * 0.15)[0]
     runs: list[list[int]] = []
     for y in rows:
         if runs and y - runs[-1][-1] <= 2:
@@ -354,7 +354,8 @@ def _digit_boxes(base, wants: list[int]):
         if len(cols) == 0:
             continue
         x0, x1 = int(cols.min()), int(cols.max()) + 1
-        if not (0.30 * w <= x1 - x0 <= 0.65 * w):
+        # As narrow as a three-digit box (Supiri Dhana Sampatha, about 23%).
+        if not (0.15 * w <= x1 - x0 <= 0.65 * w):
             continue
         shape = _cells_in(a[y0:y1, x0:x1])
         if shape is None:
