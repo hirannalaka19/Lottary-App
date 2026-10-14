@@ -38,6 +38,16 @@ log = logging.getLogger(__name__)
 # an alternative answer, and only modest scalings are used.
 SCALES = (0.75, 1.0, 1.25)
 
+# Those scales were measured on graphics 1280 pixels wide, which every one
+# was until Lagna Wasana's (1440 x 1152, with taller digits in a heavy
+# condensed face).  Read at "0.75x" of that, its "2" landed on the one size
+# - digits about 88px tall - where the recogniser reads that face's "2" as
+# a "7", while every size from 0.5x to 1.4x either side read it right.  The
+# disagreement refused it, as it should, but the scales were simply not the
+# sizes they were chosen to be.  So each picture is first brought to this
+# width, and the scales mean the same thing on every graphic.
+BASE_WIDTH = 1280
+
 # One further pass reads the picture in grey.  That is not simply another
 # size: it changes what the detector has to work with, so it tends to fail in
 # different places from the colour passes, which is exactly what makes it
@@ -426,6 +436,10 @@ def read(
         base = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as exc:                           # noqa: BLE001
         return SpecialRead([], False, 0.0, f"the download was not a readable picture: {exc}")
+    if base.width != BASE_WIDTH:
+        base = base.resize(
+            (BASE_WIDTH, round(base.height * BASE_WIDTH / base.width)), Image.LANCZOS
+        )
 
     # Each view is a list of pictures to read; all but the crop pass are one
     # picture showing every number, the crop pass is one picture per number.

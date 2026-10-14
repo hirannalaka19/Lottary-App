@@ -355,6 +355,10 @@ def test_special_number_reading() -> None:
         ("WS_1_2026-10-01.jpg", "1", "2026-10-01", [6, 5], "61574994299"),
         # Supiri Dhana Sampatha's "Super Win": Rs. 200 number above Rs. 40 number.
         ("DS_1047_2026-10-13.jpg", "1047", "2026-10-13", [3, 3], "567521"),
+        # Lagna Wasana: a 1440-wide graphic in a heavy condensed face, whose
+        # "2" one pass once read as a "7" before pictures were brought to the
+        # width the passes were tuned on.
+        ("LW_5026_2026-10-14.png", "5026", "2026-10-14", 5, "80250"),
     ]
     for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()

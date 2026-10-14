@@ -159,12 +159,14 @@ lotteries:
     pad: 2
     expect: { tiers: [4], letter: true, bonus: "optional:5" }
 
+  # From 2026-10-14 a special-draw graphic with a 5-digit number for
+  # Rs. 10,000, printed small underneath when it is published.
   - key: lagna_wasana
     source: DLB
     match: "Lagna Wasana"
     name_si: "ලග්න"
     pad: 2
-    expect: { tiers: [4], zodiac: true, bonus: 0 }
+    expect: { tiers: [4], zodiac: true, bonus: "optional:5" }
 
   # From 2026-10-13 a "Super Win" graphic with two 3-digit numbers, for
   # Rs. 200 and Rs. 40, printed small underneath when it is published.
