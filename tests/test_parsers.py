@@ -359,6 +359,8 @@ def test_special_number_reading() -> None:
         # "2" one pass once read as a "7" before pictures were brought to the
         # width the passes were tuned on.
         ("LW_5026_2026-10-14.png", "5026", "2026-10-14", 5, "80250"),
+        # The direction step turned this one's 9s into 6s; it is now off.
+        ("LW_5028_2026-10-16.png", "5028", "2026-10-16", 5, "60599"),
     ]
     for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()
@@ -468,14 +470,14 @@ def test_graphic_must_show_its_draw_number_and_date() -> None:
     """
     from lotto import special
 
-    def digits_only(img):
+    def digits_only(img, **_):
         found = []
         for i, d in enumerate("53016"):
             x = 600 + i * 120
             found.append(([[x, 420], [x + 60, 420], [x + 60, 520], [x, 520]], d, 0.99))
         return found, 0.0
 
-    def with_pills(img):
+    def with_pills(img, **_):
         found, t = digits_only(img)
         found.append(([[1030, 130], [1150, 130], [1150, 165], [1030, 165]], "3280", 0.99))
         found.append(([[560, 130], [760, 130], [760, 165], [560, 165]], "2026.09.10", 0.99))
@@ -746,6 +748,14 @@ def test_hand_entry_asks_twice_and_checks_the_shape() -> None:
         builtins.input = scripted(["1", "615749", "615749", ""])
         check("hand entry: blank at the second number declines",
               cli._ask_special(waasi, [6, 5], day), None)
+
+        # A picture whose own draw number and date the reader already matched
+        # is not asked about again: straight to the digits.
+        checked = Draw(key="lagna_wasana", source="DLB", name_en="Lagna Wasana", draw_no="5028",
+                       bonus_image="https://example/DLB_LW_SPECIAL_DRAW.png", bonus_checked=True)
+        builtins.input = scripted(["60599", "60599"])
+        check("hand entry: a checked picture goes straight to the digits",
+              cli._ask_special(checked, 5, day), "60599")
 
         # A row whose rule expects no small number has nothing to ask for.
         builtins.input = scripted(["1", "12345", "12345"])

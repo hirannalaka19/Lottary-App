@@ -25,6 +25,7 @@ class Draw:
     bonus_image: str | None = None          # URL of the DLB special-draw graphic
     bonus_reason: str | None = None         # why the graphic could not be read, if it could not
     bonus_mismatch: bool = False            # the graphic belongs to another draw or day
+    bonus_checked: bool = False             # the graphic's own draw number and date matched
     bonus_parts: list[int] = field(default_factory=list)   # digits in each number, when known
     bonus_labels: list[str] = field(default_factory=list)  # the site's caption for each number
     notes: list[str] = field(default_factory=list)

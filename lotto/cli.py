@@ -272,21 +272,29 @@ def _ask_special(draw, wants: int | Sequence[int], target: date) -> str | None:
     print("  Leave any answer blank and press Enter to skip. The sheet will then not be printed.")
     print()
 
-    # First the draw number the picture itself prints, top right.  It has to
-    # be this draw's: the site has been known to link the previous day's
-    # picture, and the reader refuses those - a person must too.  It also
-    # makes sure the picture actually being looked at is the one that opened.
-    try:
-        printed = input("  First, the draw number printed on the picture: ").replace(" ", "").strip()
-    except (EOFError, KeyboardInterrupt):
+    # When the reader could not read the picture's own draw number and date,
+    # the person is asked for the draw number first: the site has been known
+    # to link the previous day's picture, and that must not be typed from.
+    # When the reader DID read them and they match, asking again only gets
+    # in the way - on 2026-10-16 the special number was typed there by
+    # mistake and the sheet was not printed.
+    if not getattr(draw, "bonus_checked", False):
+        try:
+            printed = input("  First, the DRAW number on the picture (the small box under the "
+                            "date, not the big digits): ").replace(" ", "").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if not printed:
+            return None
+        if not _plain_digits(printed) or printed.lstrip("0") != str(draw.draw_no).lstrip("0"):
+            print("  That is not draw {}. If you typed the big digits there, run this "
+                  "again and type the draw number first.".format(draw.draw_no))
+            return None
+    else:
+        print("  The picture's date and draw number ({}) were checked and are right.".format(
+            draw.draw_no))
         print()
-        return None
-    if not printed:
-        return None
-    if not _plain_digits(printed) or printed.lstrip("0") != str(draw.draw_no).lstrip("0"):
-        print("  That picture says draw {}, but this is draw {}. It is not the right "
-              "picture, so nothing will be taken from it.".format(printed, draw.draw_no))
-        return None
 
     ordinal = ("first", "second", "third", "fourth")
     typed = []

@@ -142,6 +142,7 @@ def _resolve_special(draw: Draw, wants: list, target: date) -> None:
         # a different draw altogether - the latter must never be typed from.
         draw.bonus_reason = result.reason
         draw.bonus_mismatch = result.mismatch
+        draw.bonus_checked = result.checked
 
 
 def scrape(

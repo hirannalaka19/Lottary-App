@@ -48,6 +48,16 @@ SCALES = (0.75, 1.0, 1.25)
 # width, and the scales mean the same thing on every graphic.
 BASE_WIDTH = 1280
 
+# The recogniser normally first guesses whether each piece of text is upside
+# down and turns it round.  These graphics are never upside down, and on a
+# lone heavy digit the guess goes wrong: on Lagna Wasana's 2026-10-16 graphic
+# it turned "9"s into "6"s, and with each square cut out on its own it did
+# so on every square, at 0.95 and more - several passes agreeing on 60566
+# for 60599, which agreement cannot catch.  Switched off, every pass read
+# 60599, and every earlier graphic reads as it did.  It is passed on every
+# call, because RapidOCR keeps a setting it was given for later calls.
+USE_DIRECTION_CLASSIFIER = False
+
 # One further pass reads the picture in grey.  That is not simply another
 # size: it changes what the detector has to work with, so it tends to fail in
 # different places from the colour passes, which is exactly what makes it
@@ -110,6 +120,7 @@ class SpecialRead:
     saw_draw_no: str | None = None
     saw_date: str | None = None
     mismatch: bool = False             # the graphic belongs to another draw or day
+    checked: bool = False              # its own draw number and date were read and match
     weakest: float = 0.0               # the lowest score any agreeing pass gave
     groups: list[int] = field(default_factory=list)   # how many digits in each number
 
@@ -378,6 +389,58 @@ def _digit_boxes(base, wants: list[int]):
     return [f[:4] for f in found]
 
 
+def _digit_squares(base, want: int):
+    """The other layout: one separate white square per digit, in a row.
+
+    Lagna Wasana's graphic puts each digit in its own square with coloured
+    background between them, so there is no single box with pink rules for
+    _digit_boxes to find.  Exactly *want* squares of the same width, on one
+    row, side by side, is what is looked for; the box returned spans them
+    all, and anything else returns None so the crop pass is skipped.
+    """
+    import numpy as np
+
+    a = np.asarray(base).astype(np.int16)
+    w, h = base.size
+    white = a.min(axis=2) >= _WHITE
+    rows = np.where(white.sum(axis=1) >= w * 0.15)[0]
+    runs: list[list[int]] = []
+    for y in rows:
+        if runs and y - runs[-1][-1] <= 2:
+            runs[-1].append(int(y))
+        else:
+            runs.append([int(y)])
+    for run in runs:
+        y0, y1 = run[0], run[-1] + 1
+        if not (0.08 * h <= y1 - y0 <= 0.30 * h):
+            continue
+        # A column belongs to a square when a quarter of it is white: the
+        # thick black digit runs down the middle of each one.
+        filled = white[y0:y1].sum(axis=0) >= (y1 - y0) * 0.25
+        segments: list[tuple[int, int]] = []
+        x = 0
+        while x < w:
+            if filled[x]:
+                start = x
+                while x < w and filled[x]:
+                    x += 1
+                if segments and start - segments[-1][1] <= 6:
+                    segments[-1] = (segments[-1][0], x)
+                else:
+                    segments.append((start, x))
+            x += 1
+        segments = [seg for seg in segments if seg[1] - seg[0] >= 0.6 * (y1 - y0)]
+        if len(segments) != want:
+            continue
+        widths = [b - a_ for a_, b in segments]
+        if max(widths) - min(widths) > 0.1 * max(widths):
+            continue
+        if any(segments[i + 1][0] - segments[i][1] <= 6 for i in range(want - 1)):
+            continue
+        return [(int(segments[0][0]), int(y0), int(segments[-1][1]), int(y1))]
+    return None
+
+
 def _confidence(scores) -> tuple[float, float]:
     """(confidence, floor) for one agreed number, from each agreeing pass's
     weakest digit score.  Only ever called once every pass has been found to
@@ -455,6 +518,8 @@ def read(
     # The crop goes last: the draw number and date are taken from the first
     # pass, and they are not on the crops.
     boxes_found = _digit_boxes(base, wants)
+    if boxes_found is None and len(wants) == 1:
+        boxes_found = _digit_squares(base, wants[0])
     if boxes_found is not None:
         views.append([
             ImageOps.expand(base.crop(box), CROP_MARGIN, (255, 255, 255)) for box in boxes_found
@@ -470,7 +535,7 @@ def read(
         confs: list[float] = []
         for i, img in enumerate(pictures):
             try:
-                result, _ = engine(np.array(img))
+                result, _ = engine(np.array(img), use_cls=USE_DIRECTION_CLASSIFIER)
             except Exception as exc:                   # noqa: BLE001
                 return SpecialRead([], False, 0.0, f"OCR failed: {exc}")
             boxes = _boxes(result)
@@ -495,6 +560,15 @@ def read(
     def fits(found) -> bool:
         return len(found) == len(wants) and all(len(t) == n for t, n in zip(found, wants))
 
+    # Whether the graphic's own draw number and date were read and match the
+    # draw.  Kept on every result, so that the offer to type a number in does
+    # not ask the operator to prove what the reader has already proved.
+    checked = bool(
+        seen_draw and seen_date
+        and seen_draw.lstrip("0") == str(draw_no).lstrip("0")
+        and seen_date == draw_date
+    )
+
     valid = [(t, c) for t, c in readings if fits(t)]
     dropped = [t for t, _ in readings if not fits(t)]
     if dropped:
@@ -508,7 +582,7 @@ def read(
                 " and ".join("{} digits".format(n) for n in wants),
                 sorted({_show(t) for t, _ in readings}),
             ),
-            seen_draw, seen_date,
+            seen_draw, seen_date, checked=checked,
         )
 
     texts_seen = {t for t, _ in valid}
@@ -517,7 +591,7 @@ def read(
     if len(texts_seen) != 1:
         return SpecialRead([], False, weakest,
                            "readings disagreed: {}".format(sorted(_show(t) for t in texts_seen)),
-                           seen_draw, seen_date, weakest=weakest)
+                           seen_draw, seen_date, weakest=weakest, checked=checked)
 
     agreed = texts_seen.pop()
 
@@ -536,7 +610,7 @@ def read(
                 shown, shown_floor, agreeing, len(readings),
                 ", ".join("{:.4f}".format(c) for _, c in valid),
             ),
-            seen_draw, seen_date, weakest=weakest,
+            seen_draw, seen_date, weakest=weakest, checked=checked,
         )
     # The graphic has to prove which draw it is.  Every one collected so far
     # prints both its draw number and its date, and both have always been
@@ -546,15 +620,15 @@ def read(
         return SpecialRead([], False, confidence,
                            "the draw number and date printed on the graphic could not both "
                            "be read, so it cannot be checked against the draw",
-                           seen_draw, seen_date, weakest=weakest)
+                           seen_draw, seen_date, weakest=weakest, checked=checked)
     if seen_draw.lstrip("0") != str(draw_no).lstrip("0"):
         return SpecialRead([], False, confidence,
                            f"graphic is for draw {seen_draw}, expected {draw_no}",
-                           seen_draw, seen_date, mismatch=True, weakest=weakest)
+                           seen_draw, seen_date, mismatch=True, weakest=weakest, checked=checked)
     if seen_date != draw_date:
         return SpecialRead([], False, confidence,
                            f"graphic is dated {seen_date}, expected {draw_date}",
-                           seen_draw, seen_date, mismatch=True, weakest=weakest)
+                           seen_draw, seen_date, mismatch=True, weakest=weakest, checked=checked)
 
     return SpecialRead(list("".join(agreed)), True, confidence, "", seen_draw, seen_date,
-                       weakest=weakest, groups=list(wants))
+                       weakest=weakest, groups=list(wants), checked=checked)
