@@ -361,6 +361,8 @@ def test_special_number_reading() -> None:
         ("LW_5026_2026-10-14.png", "5026", "2026-10-14", 5, "80250"),
         # The direction step turned this one's 9s into 6s; it is now off.
         ("LW_5028_2026-10-16.png", "5028", "2026-10-16", 5, "60599"),
+        # A weak "7": cut out on its own it read "1", so this layout is not cut out.
+        ("LW_5030_2026-10-18.png", "5030", "2026-10-18", 5, "71338"),
     ]
     for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()

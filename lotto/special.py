@@ -36,7 +36,13 @@ log = logging.getLogger(__name__)
 # every other size had it at 0.84 or better.  So a reading with the wrong
 # number of digits is treated as a failed detection and thrown away, never as
 # an alternative answer, and only modest scalings are used.
-SCALES = (0.75, 1.0, 1.25)
+SCALES = (0.6, 0.75, 1.0, 1.25)
+
+# 0.6x was added on 2026-10-18, when Lagna Wasana's "7" scored 0.58-0.74 at
+# the other sizes and 0.86 at 0.6x.  Measured across all fifteen graphics
+# collected so far, it never read a wrong number, and it gave the best score
+# on every digit that has ever been weak: that 7, and the round "0"s of
+# 94150, 53016 and 92095 (0.89-0.93 against 0.73-0.87 elsewhere).
 
 # Those scales were measured on graphics 1280 pixels wide, which every one
 # was until Lagna Wasana's (1440 x 1152, with taller digits in a heavy
@@ -389,58 +395,6 @@ def _digit_boxes(base, wants: list[int]):
     return [f[:4] for f in found]
 
 
-def _digit_squares(base, want: int):
-    """The other layout: one separate white square per digit, in a row.
-
-    Lagna Wasana's graphic puts each digit in its own square with coloured
-    background between them, so there is no single box with pink rules for
-    _digit_boxes to find.  Exactly *want* squares of the same width, on one
-    row, side by side, is what is looked for; the box returned spans them
-    all, and anything else returns None so the crop pass is skipped.
-    """
-    import numpy as np
-
-    a = np.asarray(base).astype(np.int16)
-    w, h = base.size
-    white = a.min(axis=2) >= _WHITE
-    rows = np.where(white.sum(axis=1) >= w * 0.15)[0]
-    runs: list[list[int]] = []
-    for y in rows:
-        if runs and y - runs[-1][-1] <= 2:
-            runs[-1].append(int(y))
-        else:
-            runs.append([int(y)])
-    for run in runs:
-        y0, y1 = run[0], run[-1] + 1
-        if not (0.08 * h <= y1 - y0 <= 0.30 * h):
-            continue
-        # A column belongs to a square when a quarter of it is white: the
-        # thick black digit runs down the middle of each one.
-        filled = white[y0:y1].sum(axis=0) >= (y1 - y0) * 0.25
-        segments: list[tuple[int, int]] = []
-        x = 0
-        while x < w:
-            if filled[x]:
-                start = x
-                while x < w and filled[x]:
-                    x += 1
-                if segments and start - segments[-1][1] <= 6:
-                    segments[-1] = (segments[-1][0], x)
-                else:
-                    segments.append((start, x))
-            x += 1
-        segments = [seg for seg in segments if seg[1] - seg[0] >= 0.6 * (y1 - y0)]
-        if len(segments) != want:
-            continue
-        widths = [b - a_ for a_, b in segments]
-        if max(widths) - min(widths) > 0.1 * max(widths):
-            continue
-        if any(segments[i + 1][0] - segments[i][1] <= 6 for i in range(want - 1)):
-            continue
-        return [(int(segments[0][0]), int(y0), int(segments[-1][1]), int(y1))]
-    return None
-
-
 def _confidence(scores) -> tuple[float, float]:
     """(confidence, floor) for one agreed number, from each agreeing pass's
     weakest digit score.  Only ever called once every pass has been found to
@@ -517,9 +471,10 @@ def read(
         views.append([ImageOps.grayscale(base).convert("RGB")])
     # The crop goes last: the draw number and date are taken from the first
     # pass, and they are not on the crops.
+    # Only the boxed layout is cut out.  Lagna Wasana's separate squares were
+    # tried too, and cut out that face's "7" read as "1" and its "2" as "7",
+    # while every full-picture pass read them right - so it gets none.
     boxes_found = _digit_boxes(base, wants)
-    if boxes_found is None and len(wants) == 1:
-        boxes_found = _digit_squares(base, wants[0])
     if boxes_found is not None:
         views.append([
             ImageOps.expand(base.crop(box), CROP_MARGIN, (255, 255, 255)) for box in boxes_found
