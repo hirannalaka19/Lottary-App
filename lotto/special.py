@@ -395,6 +395,142 @@ def _digit_boxes(base, wants: list[int]):
     return [f[:4] for f in found]
 
 
+# Lagna Wasana's digits are matched by shape.  Measured on the four
+# graphics so far (twenty digits, every one checked by eye): the right digit
+# scored 0.94-0.996 and beat the next-best by 0.17 or more.  These bars are
+# well below that, and anything short of them means "not sure" - the shape
+# reading then says nothing and the usual rules decide, as they did before.
+MATCH_MIN_SCORE = 0.90
+MATCH_MIN_LEAD = 0.10
+
+_shapes = None
+
+
+def _digit_shapes():
+    """The ten Impact digits as float masks, unpacked once."""
+    global _shapes
+    if _shapes is None:
+        import base64
+        import zlib
+
+        import numpy as np
+
+        from . import digit_shapes
+
+        _shapes = {
+            d: np.frombuffer(zlib.decompress(base64.b64decode(blob)), dtype=np.uint8)
+            .reshape(digit_shapes.HEIGHT, digit_shapes.WIDTH).astype(float) / 255.0
+            for d, blob in digit_shapes.SHAPES.items()
+        }
+    return _shapes
+
+
+def _ink(mask):
+    """Crop an ink mask to its ink and scale it to the stored shapes' size."""
+    import numpy as np
+    from PIL import Image
+
+    from . import digit_shapes
+
+    ys, xs = np.where(mask)
+    if len(xs) == 0:
+        return None
+    m = mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    img = Image.fromarray((m * 255).astype(np.uint8)).resize(
+        (digit_shapes.WIDTH, digit_shapes.HEIGHT), Image.BILINEAR
+    )
+    return np.asarray(img).astype(float) / 255.0
+
+
+def _similarity(a, b) -> float:
+    a = a - a.mean()
+    b = b - b.mean()
+    den = float(((a * a).sum() * (b * b).sum()) ** 0.5)
+    return float((a * b).sum() / den) if den else 0.0
+
+
+def _digit_squares(base, want: int):
+    """Lagna Wasana's layout: one separate white square per digit, in a row.
+
+    Exactly *want* squares of the same width, side by side on one row, with
+    coloured background between them.  Returns each square's box, or None.
+    """
+    import numpy as np
+
+    a = np.asarray(base).astype(np.int16)
+    w, h = base.size
+    white = a.min(axis=2) >= _WHITE
+    rows = np.where(white.sum(axis=1) >= w * 0.15)[0]
+    runs: list[list[int]] = []
+    for y in rows:
+        if runs and y - runs[-1][-1] <= 2:
+            runs[-1].append(int(y))
+        else:
+            runs.append([int(y)])
+    for run in runs:
+        y0, y1 = run[0], run[-1] + 1
+        if not (0.08 * h <= y1 - y0 <= 0.30 * h):
+            continue
+        # A column belongs to a square when a quarter of it is white: the
+        # thick black digit runs down the middle of each one.
+        filled = white[y0:y1].sum(axis=0) >= (y1 - y0) * 0.25
+        segments: list[tuple[int, int]] = []
+        x = 0
+        while x < w:
+            if filled[x]:
+                start = x
+                while x < w and filled[x]:
+                    x += 1
+                if segments and start - segments[-1][1] <= 6:
+                    segments[-1] = (segments[-1][0], x)
+                else:
+                    segments.append((start, x))
+            x += 1
+        segments = [seg for seg in segments if seg[1] - seg[0] >= 0.6 * (y1 - y0)]
+        if len(segments) != want:
+            continue
+        widths = [b - a_ for a_, b in segments]
+        if max(widths) - min(widths) > 0.1 * max(widths):
+            continue
+        if any(segments[i + 1][0] - segments[i][1] <= 6 for i in range(want - 1)):
+            continue
+        return [(int(s0), int(y0), int(s1), int(y1)) for s0, s1 in segments]
+    return None
+
+
+def _match_digits(base, want: int):
+    """Read Lagna Wasana's squares by shape: (digits, weakest score) or None.
+
+    Each square's ink is compared with the ten stored digit shapes.  Every
+    square must match one digit at MATCH_MIN_SCORE or better, and beat the
+    next-best digit by MATCH_MIN_LEAD; otherwise None - this reading is not
+    sure, and says nothing.
+    """
+    import numpy as np
+
+    squares = _digit_squares(base, want)
+    if squares is None:
+        return None
+    shapes = _digit_shapes()
+    digits, weakest = "", 1.0
+    for box in squares:
+        cell = np.asarray(base.crop(box).convert("L")).astype(int)
+        ink = cell < 128
+        ys, _ = np.where(ink)
+        # The digit fills most of its square's height; a stray mark does not.
+        if len(ys) == 0 or (ys.max() - ys.min()) < 0.4 * cell.shape[0]:
+            return None
+        glyph = _ink(ink)
+        ranked = sorted(((_similarity(glyph, shape), d) for d, shape in shapes.items()),
+                        reverse=True)
+        (best, digit), (second, _) = ranked[0], ranked[1]
+        if best < MATCH_MIN_SCORE or best - second < MATCH_MIN_LEAD:
+            return None
+        digits += digit
+        weakest = min(weakest, best)
+    return digits, weakest
+
+
 def _confidence(scores) -> tuple[float, float]:
     """(confidence, floor) for one agreed number, from each agreeing pass's
     weakest digit score.  Only ever called once every pass has been found to
@@ -523,6 +659,22 @@ def read(
         and seen_draw.lstrip("0") == str(draw_no).lstrip("0")
         and seen_date == draw_date
     )
+
+    # Lagna Wasana's digits read by shape, when its layout is found.  The
+    # recogniser misreads that face, so a confident shape reading decides -
+    # but only with two of the recogniser's own passes reading exactly the
+    # same number, so it never stands alone; a pass that disagrees is
+    # outvoted by the shape and the two that agree with it.  The picture's
+    # own draw number and date must match as always.
+    matched = _match_digits(base, wants[0]) if len(wants) == 1 else None
+    if matched is not None:
+        shape_digits, shape_score = matched
+        backing = sum(1 for t, _ in readings if t == (shape_digits,))
+        log.info("shapes read %s (weakest %.3f); %d recogniser pass(es) agree",
+                 shape_digits, shape_score, backing)
+        if backing >= MIN_AGREEING and checked:
+            return SpecialRead(list(shape_digits), True, shape_score, "", seen_draw, seen_date,
+                               weakest=shape_score, groups=list(wants), checked=checked)
 
     valid = [(t, c) for t, c in readings if fits(t)]
     dropped = [t for t, _ in readings if not fits(t)]

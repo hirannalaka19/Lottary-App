@@ -363,6 +363,7 @@ def test_special_number_reading() -> None:
         ("LW_5028_2026-10-16.png", "5028", "2026-10-16", 5, "60599"),
         # A weak "7": cut out on its own it read "1", so this layout is not cut out.
         ("LW_5030_2026-10-18.png", "5030", "2026-10-18", 5, "71338"),
+        ("LW_5031_2026-10-19.png", "5031", "2026-10-19", 5, "59272"),
     ]
     for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()
@@ -556,6 +557,47 @@ def test_typed_numbers_must_be_the_right_way_round() -> None:
     store.apply_overrides(flat, {"bonus": "94150"})
     check("override: a single number keeps working", (flat.bonus, flat.bonus_parts),
           (list("94150"), []))
+
+
+def test_lagna_wasana_digits_are_matched_by_shape() -> None:
+    """Every Lagna Wasana digit matches its own Impact shape, clearly.
+
+    This runs without the OCR engine: shape matching is plain arithmetic on
+    the picture.  A square whose digit is rubbed out, or a digit the shapes
+    do not fit, makes the shape reading say nothing rather than guess.
+    """
+    from PIL import Image, ImageDraw
+
+    from lotto import special
+
+    folder = FIXTURES / "special"
+    cases = [("LW_5026_2026-10-14.png", "80250"), ("LW_5028_2026-10-16.png", "60599"),
+             ("LW_5030_2026-10-18.png", "71338"), ("LW_5031_2026-10-19.png", "59272")]
+    for name, truth in cases:
+        base = Image.open(folder / name).convert("RGB")
+        base = base.resize((special.BASE_WIDTH, round(base.height * special.BASE_WIDTH / base.width)))
+        got = special._match_digits(base, 5)
+        check("shapes: {}".format(name), got[0] if got else None, truth)
+        if got:
+            check("shapes: {} matched firmly".format(name), got[1] >= 0.93, True)
+
+    base = Image.open(folder / "LW_5031_2026-10-19.png").convert("RGB")
+    base = base.resize((special.BASE_WIDTH, round(base.height * special.BASE_WIDTH / base.width)))
+    squares = special._digit_squares(base, 5)
+    check("shapes: five squares found", len(squares or []), 5)
+
+    # Half of one digit covered: the shape no longer fits anything firmly.
+    covered = base.copy()
+    x0, y0, x1, y1 = squares[3]
+    ImageDraw.Draw(covered).rectangle([x0, y0, x1, (y0 + y1) // 2], fill=(255, 255, 255))
+    check("shapes: a half-covered digit is not guessed", special._match_digits(covered, 5), None)
+
+    # Asked for the wrong number of digits, there is no such row of squares.
+    check("shapes: wrong digit count finds nothing", special._match_digits(base, 6), None)
+
+    # The boxed layouts are not Lagna Wasana's and are never shape-read.
+    sb = Image.open(folder / "SB_3280_2026-09-10.jpg").convert("RGB")
+    check("shapes: Super Ball's layout is left alone", special._match_digits(sb, 5), None)
 
 
 def test_digit_row_never_takes_a_short_box_or_odd_digits() -> None:
@@ -1179,6 +1221,7 @@ def main() -> int:
         test_validation_catches_bad_data,
         test_special_number_reading,
         test_two_bands_are_read_top_to_bottom,
+        test_lagna_wasana_digits_are_matched_by_shape,
         test_graphic_must_show_its_draw_number_and_date,
         test_typed_numbers_must_be_the_right_way_round,
         test_digit_row_never_takes_a_short_box_or_odd_digits,
