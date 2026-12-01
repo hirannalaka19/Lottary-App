@@ -18,6 +18,8 @@ Notes:
     read from the image file name.
   * Super Ball and Shanida publish their 5-digit "Super Cash" special number
     only inside a graphic; the URL is captured here and read in special.py.
+    It is found by its place - the pop-up behind the special-draw icon - and
+    not by its file name, which dlb.lk has changed without notice.
 """
 from __future__ import annotations
 
@@ -34,7 +36,7 @@ from . import zodiac
 SOURCE = "DLB"
 
 _HEAD_RE = re.compile(r"^(?P<name>.+?)\s*-\s*(?P<no>\d+)\s*\|\s*(?P<date>[\w-]+)")
-_SPECIAL_RE = re.compile(r"SPECIAL_DRAW", re.I)
+_SPECIAL_ICON = "symbol_special"        # the animated icon that opens the pop-up
 
 
 class DlbParseError(RuntimeError):
@@ -84,6 +86,23 @@ def _collect(container: Tag) -> tuple[list[str], list[str]]:
     return main, highlighted
 
 
+def _special_graphic(detail: Tag) -> tuple[str | None, bool]:
+    """Find a draw's special-number picture -> (url, icon shown without one).
+
+    The second value is True when the special-draw icon is there but no
+    picture could be found behind it.  That must be reported: a number the
+    site has announced would otherwise be left off the sheet unnoticed.
+    """
+    has_icon = False
+    for img in detail.find_all("img"):
+        src = (img.get("src") or "").strip()
+        if _SPECIAL_ICON in src:
+            has_icon = True
+        elif src and img.find_parent("div", class_="modal"):
+            return src, False
+    return None, has_icon
+
+
 def parse(html: str) -> tuple[str, dict[str, Draw]]:
     """Return (draw date ISO, {lottery name -> Draw}) for the DLB home page."""
     soup = make_soup(html, must_find="p.lottery_n_d")
@@ -130,12 +149,7 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
                 sign = zodiac.from_image_url(img.get("src") or "")
                 break
 
-        special_url = None
-        for img in detail.find_all("img"):
-            src = img.get("src") or ""
-            if _SPECIAL_RE.search(src):
-                special_url = src
-                break
+        special_url, special_missing = _special_graphic(detail)
 
         out[name] = Draw(
             key="",
@@ -151,6 +165,7 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
             bonus=[],
             bonus_source=None,
             bonus_image=special_url,
+            bonus_missing=special_missing,
             notes=(["more than one highlighted number found"] if len(highlighted) > 1 else []),
         )
 

@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<!-- ADDED BY:ANURUDDHIKA FOR XMAS SNOW EFFECT-->
+<!--	
+<style>	
+.sf-snow-flake {	
+position: fixed;	
+top: -20px;	
+z-index: 99999;	
+}	
+.sf-snow-anim {	
+top: 110%;	
+}	
+</style>
+-->
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #87CEEB; /* Light Blue background for a snowy effect */
+    }
+
+    .snowflake {
+      position: absolute;
+      background: #fff;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh);
+      }
+    }
+  </style>		
+<!--ENDED BY:ANURUDDHIKA-->
+
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1"> 
+        <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
+                    <meta name="description" content="Development Lotteries Board"/>
+            <meta name="keywords" content="Development Lotteries Board"/>
+            <meta name="og:title" content="Development Lotteries Board"/>
+            <meta name="og:type" content="website"/> 
+            <meta name="og:url" content=""/>
+            <meta name="og:image" content="https://www.dlb.lk/front_img/1481094997og-image.jpg"/>
+            <meta name="og:site_name" content="Development Lotteries Board"/>
+            <meta name="og:description" content="Development Lotteries Board"/>
+            <meta name="og:email" content="Development Lotteries Board"/>
+                    <title>Development  Lotteries Board </title>
+
+        <!-- Bootstrap -->
+        <link href="https://www.dlb.lk/assets/frontend/eng/css/bootstrap.min.css" rel="stylesheet">
+
+        <!-- main style -->
+        <link href="https://www.dlb.lk/assets/frontend/eng/css/DLB_main.css" rel="stylesheet" type="text/css" media="screen">
+        <!-- main style -->
+
+        <!-- lottery ticker -->
+        <link href="https://www.dlb.lk/assets/frontend/eng/css/news_ticker.css" rel="stylesheet" type="text/css" media="screen">
+        <!-- lottery ticker -->
+
+        <!-- animate -->
+        <link href="https://www.dlb.lk/assets/frontend/eng/css/animate.css" rel="stylesheet" type="text/css" media="screen">
+        <!-- animate -->
+
+    <!--tab-->
+        <link href="https://www.dlb.lk/assets/frontend/eng/css/Tab/bootstrap.vertical-tabs.css " rel="stylesheet" type="text/css" media="screen"/>
+        <link href="https://www.dlb.lk/assets/frontend/eng/css/Tab/bootstrap.vertical-tabs.min.css"  rel="stylesheet" type="text/css" media="screen"/>
+        <!--tab--> 
+
+        <!--Date Picker-->
+        <link rel="stylesheet" type="text/css" href="https://www.dlb.lk/assets/frontend/eng/css/datepicker/bootstrap-datepicker3.min.css"/>
+        <link rel="stylesheet" type="text/css" href="https://www.dlb.lk/assets/frontend/eng/css/datepicker/bootstrap-datepicker3.standalone.min.css"/>
+        <!--Date Picker end-->
+
+        <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+        <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+        <!--[if lt IE 9]>
+          <script src="js/html5shiv.min.js"></script>
+          <script src="js/respond.min.js"></script>
+        <![endif]-->
+
+<!--ADDED BY:ANURUDDHIKA 2019-12-02 FOR XMAS SNOW EFFECTS-->
+	
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>	
+<script type="text/javascript">	
+jQuery(document).ready(function($){	
+const currentMonth = new Date().getMonth() + 1;
+
+if(currentMonth == 12){
+	$(document).snowFlurry({	
+	maxSize: 5,	
+	numberOfFlakes: 100,	
+	minSpeed: 10,	
+	maxSpeed: 15,	
+	color: '#fff',	
+	timeout: 0	
+	});	
+	}
+});	
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const numSnowflakes = 50;
+	const currentMonth = new Date().getMonth() + 1;
+	
+    for (let i = 0; i < numSnowflakes; i++) {
+		if(currentMonth == 12){
+		createSnowflake();
+		}
+    }
+
+    function createSnowflake() {
+      const snowflake = document.createElement('div');
+      snowflake.className = 'snowflake';
+      document.body.appendChild(snowflake);
+
+      const initialX = Math.random() * window.innerWidth;
+      const initialY = Math.random() * window.innerHeight;
+      const speed = Math.random() * 2 + 1;
+
+      snowflake.style.left = `${initialX}px`;
+      snowflake.style.top = `${initialY}px`;
+
+      snowflake.style.animationDuration = `${3 * speed}s`;
+
+      snowflake.addEventListener('animationiteration', () => {
+        snowflake.style.left = `${Math.random() * window.innerWidth}px`;
+        snowflake.style.animationDuration = `${3 * speed}s`;
+      });
+    }
+  });
+</script>	
+
+<!-- ENDED BY:ABNURUDDHIKA -->	
+<!--ADDED BY:ANURUDDHIKA 2024-02-20 for google analytics-->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-34PPSSRSHL"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-34PPSSRSHL');
+</script>
+
+
+
+        <link rel="shortcut icon" href="https://www.dlb.lk/assets/frontend/eng/images/favi.png"/>
+
+        <script type="text/javascript">
+/**
+            var _gaq = _gaq || [];
+            _gaq.push(['_setAccount', 'UA-31295819-1']);
+            _gaq.push(['_trackPageview']);
+
+            (function() {
+              var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+              ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+              var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+            })();
+**/
+         </script>
+    </head>
+    <body>
+
+        <!-- page loader -->
+        <div id="preloader">
+            <div id="status">&nbsp;</div>
+        </div>
+        <!-- page loader -->   
+
+
+        <div class="container">
+
+            <!-- logo -->
+            <div class="col-lg-2 col-md-12 col-sm-12 col-xs-12">
+                <center><a href="https://www.dlb.lk/home/en"> <img src="https://www.dlb.lk/assets/frontend/eng/images/logo.jpg" alt="" class="img-responsive"> </a></center>
+            </div>
+            <!-- logo end -->
+
+            <!-- heading & nav bar -->
+            <div class="col-lg-7 col-md-12 col-sm-12 col-xs-12">
+                <h1 class="heading_main">Development  Lotteries Board </h1>
+
+
+                <!-- nav bar -->
+
+                <nav class="navbar navbar-default">
+                    <div class="container-fluid no_padding">
+                        <!-- Brand and toggle get grouped for better mobile display -->
+                        <div class="navbar-header">
+                            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1" aria-expanded="false">
+                                <span class="sr-only">Toggle navigation</span>
+                                <span class="glyphicon glyphicon-menu-hamburger"></span>
+                                <span class="navmenu" style="color:#000; font-size: 25px;">Menu</span>
+                            </button>
+
+                        </div>
+
+                        <!-- Collect the nav links, forms, and other content for toggling -->
+                        <div class="collapse navbar-collapse no_padding" id="bs-example-navbar-collapse-1">
+
+                            <ul class="nav navbar-nav">
+
+                                <li role="presentation" class="active"><a href="https://www.dlb.lk/home/en">HOME &nbsp; </a></li>
+
+
+
+                                <li class="dropdown">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">ABOUT US &nbsp;  <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/aboutus/en"> About Us </a></li>
+
+
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/contributions/en"> Contributions </a></li>
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/organization_structure/manage_profiles/en"> Organization structure & Management Profiles </a></li>
+
+
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/our_agents/view/en"> Our Agents </a></li>
+
+
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/gallery/view/en"> Gallery </a></li>
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/careers/view/en"> Careers </a></li>
+
+
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/tenders/view/en"> Tenders </a></li>
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/annual_reports/view/en"> Annual Reports </a></li>
+                                        
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/internal_affairs/view/en"> Internal Affairs Unit </a></li>
+                                        
+                                        
+                                        
+                                    </ul>
+                                </li>
+
+
+
+                                <li role="presentation" class=""><a href="https://www.dlb.lk/lottery/en"> LOTTERIES &nbsp;  </a></li>
+
+
+
+
+                                <li role="presentation" class=""><a href="https://www.dlb.lk/result/en"> RESULTS &nbsp;  </a></li>
+<!--                                <li role="presentation" class=""><a href="https://www.dlb.lk/special_draw/en"> SPECIAL DRAWS  </a></li>-->
+<!--                                <li role="presentation" class=""><a href="https://www.dlb.lk/news/view/en"> NEWS  </a></li>-->
+
+
+                                <li class="dropdown">
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">SUPPORT &nbsp;  <span class="caret"></span></a>
+                                    <ul class="dropdown-menu">
+
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/contact/en">Contact Us</a></li>
+
+
+
+                                        <li role="presentation" class=""><a href="https://www.dlb.lk/faq/en"> Faq </a></li>
+<li role="presentation">
+    <a href="https://www.dlb.lk/privacy_policy/privacy_policy_view.html" target="_blank">DLB Sweep App - Privacy Policy</a>
+</li>
+
+
+                                    </ul>
+                                </li>
+                                
+                                <li role="presentation" class=""><a href="https://www.dlb.lk/internal_affairs/view/en" target="_blank"> <span style="color:green;"><b>IAU</b></span> </a></li>
+                                
+				<!-- Added By:Anuruddhika 2020-09-28 Add DLB sweep Application Download Link -->
+                                 <li role="presentation" class=""><a href="https://www.dlb.lk/apps/" target="_blank"> <span style="color:red;"><b>*New</b></span> <span style="color:blue; ">DLB SWEEP</span></a></li>
+                               <!-- Ended by:Anuruddhika 2020-09-28 -->  
+                               
+                                
+
+
+                            </ul>
+
+                        </div><!-- /.navbar-collapse -->
+                    </div><!-- /.container-fluid -->
+                </nav>
+                <!-- nav bar end -->
+
+            </div>
+            <!-- heading & nav bar end -->
+
+
+            <!-- social icon & search -->
+            <div class="col-lg-3 col-md-12 col-sm-12 col-xs-12">
+
+                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="padding-right: 0px; padding-left: 0px; margin-bottom: 5px;">
+
+                    <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12" style="padding-right: 0px; padding-left: 0px;">
+                        <p class="social_icon">
+                            <a class="btn social-login-btn social-facebook" target="_blank" href="https://www.facebook.com/developmentLotteriesBoard"><img src="https://www.dlb.lk/assets/frontend/eng/images/fb.png" alt="" class="img-responsive"></a>
+                            <a class="btn  social-login-btn social-twitter" target="_blank" href="https://twitter.com/?lang=en"><img src="https://www.dlb.lk/assets/frontend/eng/images/tiwi.png" alt="" class="img-responsive"></a>
+                            <a class="btn  social-login-btn social-linkedin" target="_blank" href=""><img src="https://www.dlb.lk/assets/frontend/eng/images/link.png" alt="" class="img-responsive"></a>
+                            <a class="btn  social-login-btn social-youtube" target="_blank" href="https://www.youtube.com/channel/UCoDHXnBwgNui-gTN870es0A"><img src="https://www.dlb.lk/assets/frontend/eng/images/you.png" alt="" class="img-responsive"></a>
+                        </p>
+                    </div>
+
+
+                    <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12" style="padding-right: 0px; padding-left: 0px;">
+
+                        
+
+                        <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6 no_padding">
+                            <a href="https://www.dlb.lk/home/si"> <img src="https://www.dlb.lk/assets/frontend/eng/images/sinhala.png" alt="" class="img-responsive sinhala_tag center-block" style="margin-top: 5px;"> </a>
+                        </div>
+
+                        <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6 no_padding">
+                            <a href="https://www.dlb.lk/home/ta">  <img src="https://www.dlb.lk/assets/frontend/eng/images/tamil.png" alt="" class="img-responsive tamil_tag center-block" style="margin-top: 5px;"> </a>
+                        </div>
+                    </div>
+
+                </div>
+
+                <form action="https://www.dlb.lk/search_result/view/en" method="post">
+                    <div id="custom-search-input">
+                        <div class="input-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                            <input type="text" class="  search-query form-control" placeholder="Search" name="search" id="search" />
+                            <span class="input-group-btn">
+                                <button class="btn btn-danger" type="submit">
+                                    <a href="https://www.dlb.lk/search_result/view/en"> <span class=" glyphicon glyphicon-search"></span> </a>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <!-- social icon & search end -->
+
+        </div>
+
+
+
+
+        <!-- jQuery (necessary for Bootstrap's JavaScript plugins) -->
+        <script src="https://www.dlb.lk/assets/frontend/eng/js/jquery.min.js"></script>
+        <!-- Include all compiled plugins (below), or include individual files as needed -->
+        <script src="https://www.dlb.lk/assets/frontend/eng/js/bootstrap.min.js"></script>
+
+
+
+        <!-- scroll top -->
+        <script src="https://www.dlb.lk/assets/frontend/eng/js/scroll-top.js"></script>
+        <!-- scroll top -->
+
+        <!-- page loader -->
+        <script>
+            $(window).on('load', function() { // makes sure the whole site is loaded 
+                $('#status').fadeOut(); // will first fade out the loading animation 
+                $('#preloader').delay(350).fadeOut('slow'); // will fade out the white DIV that covers the website. 
+                $('body').delay(350).css({'overflow': 'visible'});
+            })
+        </script>
+        <!-- page loader -->
+
+
+    </body>
+</html><style>
+.second {
+    position: relative;
+    height: 60px;
+    width: 390px;
+    background-color: #DCDCDC;
+    padding: 4px;
+}
+.second:after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    bottom: -3px;
+    right: -3px;
+    border: 1px #888 solid;
+}
+
+.number_second{
+	background-color: transparent;
+	border: 2px solid #008341;
+	margin-top: 0px;
+	margin-bottom: 0px;
+}
+
+.number_circle_second{
+        border-radius: 50%;
+        padding: 5px;
+        font-size: 16px;
+        color: #000000;
+        font-family: 'Roboto';
+        font-weight: 900;        
+		font-style: italic;
+    }
+		
+</style>
+<!-- slider -->
+<div id="carousel-example-generic01" class="carousel slide carousel-fade" data-ride="carousel">
+
+    <!-- Wrapper for slides -->
+    <div class="carousel-inner" role="listbox">
+                    <div class="item active">
+                <img src="https://www.dlb.lk/front_img/main_slider/17950839321920_X_650_Web_banner_(8).jpg" alt="..." class="img-responsive">
+                <div class="carousel-caption">
+                </div>
+            </div>
+                    <div class="item">
+                <img src="https://www.dlb.lk/front_img/main_slider/17956712711920_X_650_Web_banner_(5).jpg" alt="..." class="img-responsive">
+                <div class="carousel-caption">
+                </div>
+            </div>
+        
+    </div>
+
+    <!-- Controls -->
+    <a class="left carousel-control" href="#carousel-example-generic01" role="button" data-slide="prev">
+        <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+        <span class="sr-only">Previous</span>
+    </a>
+    <a class="right carousel-control" href="#carousel-example-generic01" role="button" data-slide="next">
+        <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
+        <span class="sr-only">Next</span>
+    </a>
+</div>
+<!-- slider end -->
+
+
+<!-- lottery ticker -->
+
+<div class="container">
+    <div class="col-lg-12 lottery_ticker" id="lottery_ticker" >
+                    <div class="col-md-4 heading_box">
+                <!--        <h1 class="ticker_heading animated infinite pulse">TODAY JACKPOT</h1>-->
+                <center><img style="position: relative; z-index: 1000;" src="https://www.dlb.lk/front_img/jackpot.png" alt="" class="img-responsive animated infinite pulse" /></center>
+            </div>
+
+            <div class="col-md-8 no_padding">
+                <div class="tickercontainer0">
+                    <div class="mask">
+                        <ul id="webticker" class="newsticker" style="width: 5147px; transition-duration: 11.1s; left: -555px;">
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/17244080311-071.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Sasiri  <div class="ticker_price"> Rs.200,000/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/1789034186nw-04.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Waasi  <div class="ticker_price"> Rs.1,000,000/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/1735713704logo_SDS_new-01_(1).png" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Supiri Dhana Sampatha  <div class="ticker_price"> Rs.36,711,649/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/174557804734_X_38.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Jaya Sampatha  <div class="ticker_price"> Rs.250,000/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/Logo20191031.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Ada Kotipathi  <div class="ticker_price"> Rs.68,362,863/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/17244079611-061.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Lagna Wasana  <div class="ticker_price"> Rs.3,623,378/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/147754265607.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Super Ball  <div class="ticker_price"> Rs.98,946,219/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/1612867744SF_Logo.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Shanida  <div class="ticker_price"> Rs.63,771,885/- </div>   </h3>
+
+                                </li>
+                                                            <li>
+
+                                    <img src="https://www.dlb.lk/front_img/170841068834x38-kk-01.jpg" alt="" class="img-responsive" style="float: left;">
+                                    <h3 class="ticker_name" style="float: left; margin-top: 0px;"> Kapruka  <div class="ticker_price"> Rs.409,372,215/- </div>   </h3>
+
+                                </li>
+                            
+                        </ul>
+
+                        <span class="tickeroverlay-left">&nbsp;</span>
+                        <span class="tickeroverlay-right">&nbsp;</span>
+
+                    </div>
+                </div>
+            </div>
+            </div>
+</div>
+
+<!-- lottery ticker -->
+
+<!-- Sweep App Banner ADDED BY :Anuruddhika 2024-02-12 for Marketing Div Request -->
+<div class="container">
+	<div style="margin-top: 10px;">
+                <center><a href="https://www.dlb.lk/apps"> <img style="" class="img-responsive" src="https://www.dlb.lk/front_img/sweep.jpg"> </a></center>
+            </div>
+</div>
+<!-- Sweep App Banner -->
+
+<!-- latest result -->
+
+<div class="container main_container_body"><!-- main_container_body start -->
+    <div class="col-lg-12" style="margin-top: 20px;"><!-- col-lg-12 -->
+
+        <div class="col-lg-8 col-md-12 col-sm-12 col-xs-12 gray_box">
+
+            <div class="col-md-12 latest_resultbox">
+
+                <!--=============================================================================-->
+
+                <div class="col-md-12 no_padding">
+
+                    <div class="col-md-6 no_padding">
+                        <h1 class="res_heading">LATEST RESULT</h1>
+                    </div>
+                    
+                    <div class="col-md-3 no_padding">
+                        <h1 style="display:none;">SECOND CHANCE</h1>
+                    </div>
+                    
+                    <div class="col-md-3 hidden-sm hidden-xs">
+                        <center><h1 class="res_heading">NEXT JACKPOT</h1> </center>
+                    </div>
+
+                                            <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Sasiri  -  1192  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							<!-- UPDATED BY:ANURUDDHIKA FOR MAHADHANA SAMPATHA to display 6 DIGIT RESULT--->
+									
+                                                                
+										
+                                                                    <img src="https://www.dlb.lk/front_img/17244080311-071.jpg" alt="Sasiri" class="img-responsive lot_img">
+                                    				           				            
+
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #800080;">04</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #800080;">40</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #800080;">49</h6> </li>
+                                                                
+                                
+                                								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								                                    
+                                    								
+								
+					                                
+                                
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/13/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.200,000.00</p></center>
+                                                    </div>
+
+                        
+
+                </div>
+
+
+
+                <!--======================= Latest Result  ================================-->
+
+                
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Waasi  -  62  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/1789034186nw-04.jpg" alt="Waasi" class="img-responsive lot_img">
+                                    
+				                                    <li> <h6 class="eng_letter">B</h6> </li>
+                                    
+				
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #FFA500;">04</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #FFA500;">62</h6> </li>
+                                
+                                                                
+                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #000000; background-color: #FFA500; color: #000000;">06</h6> </li>
+                                    								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+																
+								 								
+							
+                                
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/19/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.1,000,000.00</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Supiri Dhana Sampatha  -  1096  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/1735713704logo_SDS_new-01_(1).png" alt="Supiri Dhana Sampatha" class="img-responsive lot_img">
+                                    
+				                                    <li> <h6 class="eng_letter">Z</h6> </li>
+                                    
+				
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid Red;">6</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid Red;">5</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid Red;">8</h6> </li>
+                                                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Red;">1</h6> </li>
+                                    
+                                								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+										
+									<li> <h6 class="number_shanida number_circle" style="border: 2px solid Red;">8</h6> </li>
+									<li> <h6 class="number_shanida number_circle" style="border: 2px solid Red;">1</h6> </li>
+                                								
+								 								
+							
+                                
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/17/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.36,802,417.20</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Jaya Sampatha  -  570  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                    
+                                    <ul>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">8</h6> </li>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">1</h6> </li>
+                                    </ul><br/>
+                                    
+                                    <ul>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">1</h6> </li>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">8</h6> </li>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">1</h6> </li>
+                                    </ul><br/>
+                                    
+                                    <ul>
+                                    <!--<img src="https://www.dlb.lk/front_img/174557804734_X_38.jpg" alt="Jaya Sampatha" class="img-responsive lot_img">-->
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">8</h6> </li>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">1</h6> </li>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">8</h6> </li>
+                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid Yellow;">1</h6> </li>
+                                    <li> <h6 class="eng_letter">Z</h6> </li>
+                                    </ul><br/>
+                                    
+                                    								
+							
+                                
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/18/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.250,000.00</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Ada Kotipathi  -  3188  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/Logo20191031.jpg" alt="Ada Kotipathi" class="img-responsive lot_img">
+                                    
+				                                    <li> <h6 class="eng_letter">N</h6> </li>
+                                    
+				
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #1A8CFF ;">21</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #1A8CFF ;">43</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #1A8CFF ;">64</h6> </li>
+                                                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #1A8CFF ;">72</h6> </li>
+                                    
+                                								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+																
+								 								
+							
+                                
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/11/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.68,747,506.40</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Lagna Wasana  -  5074  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/17244079611-061.jpg" alt="Lagna Wasana" class="img-responsive lot_img">
+                                    
+				
+				                                    <li><img style="" src="https://www.dlb.lk/front_img/1483600227sinha.png" alt="zodiac_sign" class="img-responsive lot_symbol"></li>
+                                    
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #4E3979;">06</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #4E3979;">14</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #4E3979;">20</h6> </li>
+                                                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #4E3979;">29</h6> </li>
+                                    
+                                								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+																
+								 								
+							
+                                
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/2/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.3,966,663.60</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Super Ball  -  3362  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/147754265607.jpg" alt="Super Ball" class="img-responsive lot_img">
+                                    
+				                                    <li> <h6 class="eng_letter">W</h6> </li>
+                                    
+				
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">09</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">33</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">45</h6> </li>
+                                                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">66</h6> </li>
+                                    
+                                								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+																
+								 								
+							
+                                
+                                    <a href=""  data-toggle="modal" data-target=".bs-example-modal-md_spicon19371" style=""> <img style="float: right; margin-right: 7%;" src="https://www.dlb.lk/front_img/symbol_special.png" align="absmiddle" class="animated infinite tada" /></a>
+
+                                    <!-- Large modal -->
+                                    <div class="modal fade bs-example-modal-md_spicon19371" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
+                                        <div class="modal-dialog modal-md" role="document">
+
+
+                                            <div class="modal-content" id="resultA" style="text-align: center;">
+                                                <div class="modal-header">
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+
+                                                </div>
+                                                <div class="modal-body" >
+                                                    <img src="https://www.dlb.lk/front_img/1796131184_sb_special_5131540661f0.jpg" align="absmiddle" class="img-responsive"/>
+                                                </div>
+
+                                            </div>
+
+                                            <!-- ======================================================================================= -->
+
+                                        </div>
+                                    </div>
+                                    
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/3/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.99,249,215.20</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Shanida  -  5523  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/1612867744SF_Logo.jpg" alt="Shanida" class="img-responsive lot_img">
+                                    
+				                                    <li> <h6 class="eng_letter">A</h6> </li>
+                                    
+				
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">04</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">28</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">54</h6> </li>
+                                                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #00bfff;">66</h6> </li>
+                                    
+                                								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+																
+								 								
+							
+                                
+                                    <a href=""  data-toggle="modal" data-target=".bs-example-modal-md_spicon19372" style=""> <img style="float: right; margin-right: 7%;" src="https://www.dlb.lk/front_img/symbol_special.png" align="absmiddle" class="animated infinite tada" /></a>
+
+                                    <!-- Large modal -->
+                                    <div class="modal fade bs-example-modal-md_spicon19372" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
+                                        <div class="modal-dialog modal-md" role="document">
+
+
+                                            <div class="modal-content" id="resultA" style="text-align: center;">
+                                                <div class="modal-header">
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+
+                                                </div>
+                                                <div class="modal-body" >
+                                                    <img src="https://www.dlb.lk/front_img/1796131758_sf_special_0164475c002c.jpg" align="absmiddle" class="img-responsive"/>
+                                                </div>
+
+                                            </div>
+
+                                            <!-- ======================================================================================= -->
+
+                                        </div>
+                                    </div>
+                                    
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/1/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.63,936,976.00</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+                    <div class="col-md-12 no_padding slideanim">
+			<!--Remove Dasalakshapathi & Galaxy Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			<!-- Remove Kotipathi Shanida Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.05-->
+			
+			                        <div class="col-md-8 no_padding">
+
+                            <p class="lottery_n_d">Kapruka  -  2538  | 2026-Dec-01 Tuesday</p>
+				<!--ADDED BY:ANURUDDHIKA 2020-05-18 to display the draw conducted date since the delay of corona effect-->							
+							<p></p>
+				<!-- ENDED BY:ANURUDDHIKA 2020-05-18-->
+                            <ul class="result_detail">
+							
+                                
+                                                                
+                                
+                                                                    <img src="https://www.dlb.lk/front_img/170841068834x38-kk-01.jpg" alt="Kapruka" class="img-responsive lot_img">
+                                    
+				                                    <li> <h6 class="eng_letter">P</h6> </li>
+                                    
+				
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #FFC0CB;">04</h6> </li>
+                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #FFC0CB;">61</h6> </li>
+                                
+                                                                <li> <h6 class="number_shanida number_circle" style="border: 2px solid #FFC0CB;">74</h6> </li>
+                                                                
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #FFC0CB;">75</h6> </li>
+                                    
+                                                                    <li> <h6 class="number_shanida number_circle" style="border: 2px solid #000000; background-color: #FFC0CB; color: #000000;">13</h6> </li>
+                                    								
+								<!-- Added by:Anuruddhika For Lagna Warama-->
+																
+								
+																
+								 								
+							
+                                
+                                
+
+
+
+
+                            </ul>
+
+                        </div>
+
+                        <div class="col-md-1 no_padding">
+                            <center><p class="btn"><a href="https://www.dlb.lk/result/12/" class="more_btn">MORE</a> </p></center>
+                        </div>
+
+                        <div class="col-md-3">
+                                                        <center><p class="next_jkpt">Rs.409,718,558.60</p></center>
+                                                    </div>
+
+						<!--Remove Dasalakshapathi Results from Home page sincce draw has terminated with effect from 2019.01.09 Done By:Anuruddhika 2019.01.17-->
+			<!-- Remove Niyathajaya Results from Home Page since draw terminated with effect from 2019.07.30 Done By:Anuruddhika DATE: 2019.08.01-->
+			
+                    </div>
+
+
+                    
+
+            </div>
+
+
+            <!--=============================================================================-->
+
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding slideanim">
+
+                <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12 padding_left slider01">
+                    <center>
+                        <iframe width="350px" height="250px" src="https://www.youtube.com/embed?listType=playlist&list=UUoDHXnBwgNui-gTN870es0A" frameborder="0" allow="accelerometer; encrypted-media;" allowfullscreen></iframe>                    </center>
+                </div>
+
+                <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12 padding_right slider01">
+                    <center>
+                        <iframe width="350px" height="250px" src="https://www.youtube.com/embed/66sSIBOtP3g?rel=0" frameborder="0" allow="accelerometer; encrypted-media;" allowfullscreen></iframe>                    </center>
+                </div>
+
+            </div>
+
+            <!--=============================================================================-->
+
+
+        </div>
+
+
+
+
+        <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 padding_right result_main_box">
+
+            <div class="col-md-12 col-sm-12 col-xs-12 search_result_box">
+                <center><h5 class="search_heading">Search Results</h5></center>
+
+
+                <!--=============================================================================-->
+                <div class="col-md-12 col-sm-12 col-xs-12 select_box">
+                    <div class="col-md-12 col-sm-12 col-xs-12 no_padding">
+                        <select class="form-control_my" id="lottery" name="lottery">
+                                                            <option value="11">Ada Kotipathi</option>
+                                                                <option value="1">Shanida</option>
+                                                                <option value="2">Lagna Wasana</option>
+                                                                <option value="17">Supiri Dhana Sampatha</option>
+                                                                <option value="3">Super Ball</option>
+                                                                <option value="12">Kapruka</option>
+                                                                <option value="19">Waasi</option>
+                                                                <option value="13">Sasiri</option>
+                                                                <option value="18">Jaya Sampatha</option>
+                                                        </select>
+                    </div>
+
+                    <div class="col-md-5 col-sm-12 col-xs-12 date_picker">
+                        <input type="text" class="form-control_my date" id="datepicker1" placeholder="Date">
+                    </div>
+
+                    <div class="col-md-4 col-sm-12 col-xs-12 input_number">
+                        <input type="text" class="form-control_my" id="lotteryNo" name="lotteryNo" placeholder="Draw No">
+                    </div>
+
+
+                    <a href="" onclick="check_result();" data-toggle="modal" data-target=".bs-example-modal-lg0001" style="">
+                        <div class="col-md-3 col-sm-12 col-xs-12 no_padding search_btn" >
+                            <div class="col-md-9 col-sm-12 col-xs-12 no_padding">
+                                <div class="check_now"> CHECK NOW</div>
+                            </div>
+
+                        </div>
+                    </a>
+                    <!-- Large modal -->
+                    <div class="modal fade bs-example-modal-lg0001" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" id="lotterymodel">
+                        <div class="modal-dialog modal-lg" role="document">
+
+                            <div class="modal-content" >
+                                <div class="modal-header">
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+
+                                </div>
+                                <div class="modal-body" id="result">
+
+                                </div>
+
+                            </div>
+
+                            <!-- ======================================================================================= -->
+
+                        </div>
+                    </div>
+
+
+                </div>
+                <!--=============================================================================-->
+
+            </div>
+
+        </div>
+
+
+        <!--=============================================================================-->
+
+
+        <div class="col-lg-4 col-md-12 col-sm-12 col-xs-12 padding_right slider01">
+            <div id="carousel-example-generic" class="carousel slide" data-ride="carousel" data-interval="3000">
+
+                <!-- Wrapper for slides -->
+                <!--                <div class="slider01_heading">
+                                    <center> <span <img src="images/sp_draw.png" alt="" class="img-responsive"></span>  </center>
+                                    <center><img src="https://www.dlb.lk/assets/frontend/eng/images/sp_draw.png" alt="" class="icon" style="padding-right:5px;" /> <span class="text_draw"> <b class="text_special">SPECIAL </b> DRAW </span></center>
+                                </div>-->
+
+                <div class="carousel-inner" role="listbox">
+                                                <div class="item active">
+                                <center><img src="https://www.dlb.lk/front_img/1771838801KP.jpg" alt="" class="img-responsive"></center>
+
+                            </div>
+                                                        <div class="item">
+                                <center><img src="https://www.dlb.lk/front_img/1793594340400_px_X_250_px_for_web_(6).jpg" alt="" class="img-responsive"></center>
+
+                            </div>
+                                                        <div class="item">
+                                <center><img src="https://www.dlb.lk/front_img/17955912522026_ckjdß_17_isg_2026_cqkss_14_jk_osk_olajd_(1).jpg" alt="" class="img-responsive"></center>
+
+                            </div>
+                            
+
+                </div>
+                                <!-- Controls -->
+                <!--                    <a class="left carousel-control" href="#carousel-example-generic" role="button" data-slide="prev">
+                                        <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+                                        <span class="sr-only">Previous</span>
+                                    </a>
+                                    <a class="right carousel-control" href="#carousel-example-generic" role="button" data-slide="next">
+                                        <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
+                                        <span class="sr-only">Next</span>
+                                    </a>-->
+                            </div>
+        </div>
+
+        <!--=============================================================================-->
+
+
+
+        <div class="col-lg-4 col-md-6 col-sm-12 col-xs-12 padding_right slider02 slideanim">
+
+            <!-- slider script -->
+            <script>
+                $('.carousel-sync').on('slide.bs.carousel', function (ev) {
+                    var dir = ev.direction == 'right' ? 'prev' : 'next';
+                    $('.carousel-sync').not('.sliding').addClass('sliding').carousel(dir);
+                });
+                $('.carousel-sync').on('slid.bs.carousel', function (ev) {
+                    $('.carousel-sync').removeClass('sliding');
+                });
+            </script>
+            <!-- slider script -->
+
+            <!-- slider 02 -->
+
+            <div id="carousel-a" class="carousel slide carousel-sync" data-ride="carousel" data-pause="false" data-interval="3500">
+                <div class="carousel-inner">
+                   <!-- <img src="https://www.dlb.lk/front_img/17927372672026 ckjdß 17 isg 2026 cqkss 14 jk osk olajd (1).jpg" alt="DLB" class="img-responsive" />--><!--commented by:Anuruddhika-->
+                    <iframe src="https://www.dlb.lk/dlb_sweep/index.php" width="365" height="250" scrolling="no" style="overflow:hidden; border:none;padding-bottom: 5px;"></iframe>
+
+                </div>
+
+                <!--        <a class="left carousel-control" href="#carousel-a" data-slide="prev">-->
+                <!--          <span class="glyphicon glyphicon-chevron-left"></span>-->
+                <!--        </a>-->
+                <!--        <a class="right carousel-control" href="#carousel-a" data-slide="next">-->
+                <!--          <span class="glyphicon glyphicon-chevron-right"></span>-->
+                <!--        </a>-->
+            </div>
+
+            <!-- slider 02 -->
+
+        </div>
+
+        <!--=============================================================================-->
+
+        <div class="col-lg-4 col-md-6 col-sm-12 col-xs-12 padding_right slider03">
+
+            <!-- slider 03 -->
+
+            <div id="carousel-c" class="carousel slide" data-ride="carousel" data-pause="false" data-interval="4000">
+                <div class="carousel-inner news_slider_box">
+
+                                                        <div class="item active">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/423/en"><img
+                                                            src="https://www.dlb.lk/front_img/17956885961-01.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/423/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">Kapruka “Naththal Wasi” Special Draw – December 30, 2026!</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/422/en"><img
+                                                            src="https://www.dlb.lk/front_img/17951620231-01.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/422/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">Cheques Presented to 69 More Winners of the Development Lotteries Board</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/421/en"><img
+                                                            src="https://www.dlb.lk/front_img/1795148399eee-01.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/421/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">Development Lotteries Board Wins Gold Award at the National Management Excellence Awards 2026</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/420/en"><img
+                                                            src="https://www.dlb.lk/front_img/17933563771-01.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/420/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">2026 Mrs. World Tourism Queen Presents Cheques to Development Lottery Board Winners</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/419/en"><img
+                                                            src="https://www.dlb.lk/front_img/17918004911-07.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/419/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">Cheque Awards Presented to 51 More Lucky Winners of the Development Lotteries Board on 12th October 2026</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/418/en"><img
+                                                            src="https://www.dlb.lk/front_img/17906794051-06.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/418/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">The Second Phase of the Educational Scholarship Programme for the Children of Lottery Sales Agents and Sales Assistants in the Central Province</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/417/en"><img
+                                                            src="https://www.dlb.lk/front_img/17903345261-07.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/417/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">Cheques Presented to 64 Lucky Winners Who Struck It Rich with the Development Lotteries Board-23.09.2026</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/416/en"><img
+                                                            src="https://www.dlb.lk/front_img/17890372041-06.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/416/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">DLB Launches Its Newest Lottery Ticket, “Wasi”</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/415/en"><img
+                                                            src="https://www.dlb.lk/front_img/17885132301-04.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/415/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">DLB Begins September by Awarding Over Rs. 198 Million to 36 Winners</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                                                        <div class="item">
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12"
+                                             style="margin-top: 10px; margin-bottom: 10px;">
+                                            <center><a style="text-decoration:none;"
+                                                       href="https://www.dlb.lk/news_detail/414/en"><img
+                                                            src="https://www.dlb.lk/front_img/17875622631-01.jpg" alt=""
+                                                            class="img-responsive news_img"></a></center>
+                                        </div>
+
+                                        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                            <a style="text-decoration:none;"
+                                               href="https://www.dlb.lk/news_detail/414/en">
+                                                <h2 class="news_slider_heading"
+                                                    style="border-left: 5px solid #E4302A; padding-left: 10px;">Special Scholarship Program for Children of Development Lotteries Board Agents and Sales Assistants</h2>
+                                            </a>
+                                        </div>
+
+                                        <!--                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 no_padding">-->
+                                        <!--                                    <a style="text-decoration:none;" href="-->
+                                        <!--"> -->
+                                        <!--                                        <p class="news_slider_p">-->
+                                        <!--</p></a>-->
+                                        <!--                                </div>-->
+
+                                    </div>
+
+                                    
+
+
+
+
+
+
+
+
+
+
+
+                </div>
+
+                <!--        <a class="left carousel-control" href="#carousel-c" data-slide="prev">-->
+                <!--          <span class="glyphicon glyphicon-chevron-left"></span>-->
+                <!--        </a>-->
+                <!--        <a class="right carousel-control" href="#carousel-c" data-slide="next">-->
+                <!--          <span class="glyphicon glyphicon-chevron-right"></span>-->
+                <!--        </a>-->
+            </div>
+
+            <!-- slider 03 -->
+
+        </div>
+
+    </div><!-- col-lg-12 end -->
+
+</div><!-- main_container_body end -->
+
+
+
+
+<!-- scroll effect -->
+<script  type="text/javascript">
+    $(window).scroll(function () {
+        $(".slideanim").each(function () {
+            var pos = $(this).offset().top;
+
+            var winTop = $(window).scrollTop();
+            if (pos < winTop + 600) {
+                $(this).addClass("slide");
+            }
+        });
+    });
+    function check_result() {
+        var lotteryNo = $('#lotteryNo').val();
+        var datepicker1 = $('#datepicker1').val();
+        var lottery = $('#lottery').val();
+        var lastsegment = '';
+        var siteurl = 'https://www.dlb.lk/home/popup';
+        $("#result").load(siteurl, {"lottery": lottery, "lotteryNo": lotteryNo, "datepicker1": datepicker1, "lastsegment": lastsegment});
+    }
+
+
+
+    $("#lotteryNo").on('keyup', function (e) {
+        if (e.keyCode == 13) {
+            $('#lotterymodel').modal('toggle');
+            $('#lotterymodel').modal('show');
+            check_result();
+
+        }
+    });
+
+
+
+
+</script>
+<!-- scroll effect -->
+
+<script>
+    $('#lottery_ticker').css('display', 'none');
+</script>
+<!-- footer start -->
+
+<div class="container-fill footer_bg">
+    <div class="container">
+        <div class="col-lg-6">
+            <div class="col-lg-3 no_padding">
+                <ul class="footer_menu">
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="https://www.dlb.lk/home/en"> HOME </a> </span> </li>
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="https://www.dlb.lk/result/en"> RESULTS  </a> </span> </li>
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="https://www.dlb.lk/lottery/en"> LOTTERIES  </a> </span> </li>
+<!--                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="https://www.dlb.lk/special_draw/en"> SPECIAL DRAWS  </a> </span> </li>-->
+                </ul>
+            </div>
+
+            <div class="col-lg-3 no_padding">
+                <ul class="footer_menu02">
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="about.php"> ABOUT US </a> </span>  </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/aboutus/en"> About Us </a> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/contributions/en"> Contributions </a> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/organization_structure/manage_profiles/en"> Management Profile </a> </li>
+                </ul>
+            </div>
+
+            <div class="col-lg-3 no_padding">
+                <ul class="footer_menu03">
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/our_agents/view/en"> Our Agents </a> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/gallery/view/en"> Gallery </a> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/careers/view/en"> Careers </a> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/tenders/view/en"> Tenders </a> </li>
+                </ul>
+            </div>
+
+            <div class="col-lg-3 no_padding">
+                <ul class="footer_menu02">
+<!--                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="https://www.dlb.lk/news/view/en"> NEWS  </a> </span> </li>-->
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/footer_bullet.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> <a href="https://www.dlb.lk/contact/en"> SUPPORT  </a> </span> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/contact/en"> Contact </a> </li>
+                    <li class="footer_sublink"><a href="https://www.dlb.lk/faq/en"> Faq </a> </li>
+                </ul>
+            </div>
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div class="col-lg-8 no_padding">
+
+                <img src="https://www.dlb.lk/assets/frontend/eng/images/footer_logo.png" alt="" class="img-responsive footer_logo">
+
+                <h5 class="address">
+                    Development Lotteries Board
+                </h5>
+
+                <h6 class="address_sub">
+                    No 356, Dr Colvin R de Silva Mawatha,<br/>Colombo 02,<br/>Sri Lanka.                </h6>
+
+            </div>
+
+            <div class="col-lg-4">
+                <ul class="footer_con_detail">
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/call.png" alt="" class="icon" style="padding-right:10px;" /> <span style="white-space: nowrap;" class=""> +94 11 4824824 </span> </li>
+                    <li><img src="https://www.dlb.lk/assets/frontend/eng/images/mail.png" alt="" class="icon" style="padding-right:10px;" /> <span class=""> info@dlb.lk</span> </li>
+
+                    <a href="" data-toggle="modal" data-target=".bs-example-modal-lg"><li class="map_a"><img src="https://www.dlb.lk/assets/frontend/eng/images/map.png" alt="" class="img-responsive hidden-md hidden-sm hidden-xs" style="float: left;"> &nbsp; &nbsp; Find Us </li></a>
+
+                    <!-- Large modal -->
+                    <div class="modal fade bs-example-modal-lg" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
+                        <div class="modal-dialog modal-lg" role="document">
+                            <div class="modal-content" style="width:100%; height:450px;">
+<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3960.7627533587765!2d79.85816491534825!3d6.918941520357944!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ae2596cd83aacc9:0xe2d774f827e7efd!2sDevelopment+Lotteries+Board!5e0!3m2!1sen!2slk!4v1473743740585" width="100%" height="450px" frameborder="0"  allowfullscreen ></iframe>                            </div>
+                        </div>
+                    </div>
+                    <!-- Large modal -->
+                </ul>
+
+            </div>
+
+
+
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- footer end -->
+
+<!-- footer bottom -->
+
+<div class="container-fill footer_bottom">
+    <center><p class="footer_link">Copyright@Development Lotteries Board</p></center>
+</div>
+
+<!-- footer bottom -->
+
+
+<!--scroll top -->
+<div class="scroll-top-wrapper">
+    <span class="scroll-top-inner">
+        <i class="glyphicon glyphicon-arrow-up"></i>
+    </span>
+</div>
+<!--scroll top -->
+
+
+<!-- ======================================================================================= -->
+<!-- ======================================================================================= -->
+<!-- ======================================================================================= -->
+
+<!-- lottery ticker -->
+<script src="https://www.dlb.lk/assets/frontend/eng/js/news_ticker.js"></script>
+<script type="text/javascript">
+    $(document).ready(function() {
+        // $(".tickercontainerInner").show();
+        $(function() {
+            $("#webticker").webTicker();
+        });
+
+    });
+
+    //$('.lottery_ticker').show().delay(1000);
+    //$('.lottery_ticker').attr('display','block');
+</script>
+<!-- lottery ticker -->
+
+
+
+
+<!-- date picker -->
+<script type="text/javascript" src="https://www.dlb.lk/assets/frontend/eng/js/datepicker/bootstrap-datepicker.min.js"></script>
+<script>
+    $('#datepicker1').datepicker({
+        autoclose: true,
+        format: 'yyyy-mm-dd'
+    });
+    $('#datepicker1').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker1').datepicker('getFormattedDate')
+                );
+    });
+
+    
+
+
+    $('#datepicker1').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+
+
+    $('#d atepicker2').datepicker();
+    $('#datepicker2').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker2').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker2').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker2').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+
+    $('#datepicker3').datepicker();
+    $('#datepicker3').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker3').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker3').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker3').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+
+    $('#datepicker4').datepicker();
+    $('#datepicker4').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker4').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker4').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker4').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+    $('#datepicker5').datepicker();
+    $('#datepicker5').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker5').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker5').datepicker({
+        autoclose: true,
+    });
+
+
+
+    $('#datepicker5').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+
+
+    $('#datepicker6').datepicker();
+    $('#datepicker6').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker6').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker6').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker6').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+    $('#datepicker7').datepicker();
+    $('#datepicker7').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker7').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker7').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker7').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+
+
+    $('#datepicker8').datepicker();
+    $('#datepicker8').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker8').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker8').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker8').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+
+
+    $('#datepicker9').datepicker();
+    $('#datepicker9').on("changeDate", function() {
+        $('#my_hidden_input').val(
+                $('#datepicker9').datepicker('getFormattedDate')
+                );
+    });
+
+    $('#datepicker9').datepicker({
+        autoclose: true,
+    });
+
+
+    $('#datepicker9').on('changeDate', function() {
+        $(this).datepicker('hide');
+    });
+
+</script>
+
+
+<!-- date picker -->
+
+<!-- ticker -->
+<script>
+    $(document).ready(function() {
+
+
+        $('#lottery_ticker').css('display', 'block');
+        //setTimeout(showpanel, 1000)
+
+
+    });
+    /*function showpanel() {
+     
+     $('#lottery_ticker').css('display','block');
+     
+     }*/
+
+</script>
+<!-- ticker -->
+
+
+<!--Responsive Slider Menu-->
+<script src="https://www.dlb.lk/assets/frontend/eng/js/responsiveslides/responsiveslides.min.js"></script>
+<link rel="stylesheet" href="https://www.dlb.lk/assets/frontend/eng/css/responsiveslides/responsiveslides.css">
+<link rel="stylesheet" href="https://www.dlb.lk/assets/frontend/eng/css/responsiveslides/demo.css">
+<script>
+    // You can also use "$(window).load(function() {"
+    $(function() {
+
+        // Slideshow 1
+        $("#slider1").responsiveSlides({
+            speed: 600,
+            pager: true
+        });
+        $("#slider_ad1").responsiveSlides({
+            speed: 400,
+            pager: false
+        });
+        $("#slider_ad2").responsiveSlides({
+            speed: 400,
+            pager: false
+        });
+        $("#slider_ad3").responsiveSlides({
+            speed: 400,
+            pager: false
+        });
+    });
+</script>

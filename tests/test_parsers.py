@@ -113,6 +113,38 @@ def test_dlb_waasi() -> None:
           "DLB_WS_SPECIAL_DRAW" in (row.bonus_image or ""), True)
 
 
+def test_special_graphic_is_found_whatever_it_is_called() -> None:
+    """dlb.lk renamed the graphics (by 2026-12-01) from DLB_SB_SPECIAL_DRAW_...
+    to sb_special_<random>, and both numbers quietly vanished from the sheet.
+    The picture is the one in the pop-up behind the special-draw icon, and an
+    icon with no picture stops the sheet instead of leaving the number off."""
+    html = (FIXTURES / "dlb-2026-12-01.html").read_text(encoding="utf-8")
+    day, rows = dlb.parse(html)
+    check("dlb 2026-12-01: draw date", day, "2026-12-01")
+    check("dlb 2026-12-01: which lotteries carry a graphic",
+          {n: r.bonus_image.rsplit("/", 1)[-1] for n, r in rows.items() if r.bonus_image},
+          {"Super Ball": "1796131184_sb_special_5131540661f0.jpg",
+           "Shanida": "1796131758_sf_special_0164475c002c.jpg"})
+
+    anything = html.replace("1796131184_sb_special_5131540661f0.jpg", "1796131184_xyz.jpg")
+    _, rows = dlb.parse(anything)
+    check("dlb: found under any file name",
+          (rows["Super Ball"].bonus_image or "").endswith("/1796131184_xyz.jpg"), True)
+
+    gone = html.replace("https://www.dlb.lk/front_img/1796131184_sb_special_5131540661f0.jpg", "")
+    _, rows = dlb.parse(gone)
+    row = rows["Super Ball"]
+    row.key = "super_ball"
+    spec = [s for s in load().lotteries if s["key"] == "super_ball"][0]
+    check("dlb: an icon with no picture is noticed",
+          (row.bonus_image, row.bonus_missing), (None, True))
+    check("validate: an icon with no picture is refused",
+          validate.check_draw(row, spec).ok, False)
+    row.bonus = list("11817")
+    check("validate: typing the number in clears it", validate.check_draw(row, spec).ok, True)
+    check("dlb: no icon, nothing missing", rows["Kapruka"].bonus_missing, False)
+
+
 def test_nlb_ayubo() -> None:
     """Ayubo, new on 2026-10-12: a letter, four digits, and three captioned
     numbers underneath - all three kept, in the site's order."""
@@ -208,6 +240,54 @@ def test_extra_groups_beyond_the_rule_are_left_off() -> None:
                  bonus=list("37128322427"), bonus_source="html", bonus_parts=[6, 5])
     check("validate: Ayubo missing its third number is refused",
           validate.check_draw(short, spec).ok, False)
+
+
+def test_suba_dawasak_has_two_promotional_numbers() -> None:
+    """From 2026-11-09 Suba-dawasak draws Promotional No. 1 (four digits) and
+    No. 2 (three digits).  Both print, side by side, No. 1 first."""
+    import re as _re
+    from lotto import build, render
+    from lotto.models import Draw
+
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "suba_dawasak"][0]
+    html = (FIXTURES / "nlb-2026-11-30.html").read_text(encoding="utf-8")
+    day, rows = nlb.parse(html)
+    check("nlb 2026-11-30: draw date", day, "2026-11-30")
+    row = build._match({"NLB": rows}, [spec])["suba_dawasak"]
+    groups, _ = validate._expected_bonus(spec["expect"]["bonus"])
+    build._keep_groups(row, groups)
+    check("suba: draw no and numbers", (row.draw_no, row.tiers, row.zodiac),
+          ("503", [["48", "61", "62"]], "TAURUS"))
+    check("suba: both promotional numbers kept", (row.bonus, row.bonus_parts),
+          (list("1754754"), [4, 3]))
+    check("suba: neither number is noted as ignored", row.notes, [])
+    report = validate.check_draw(row, spec)
+    check("suba: no complaint about the row", report.errors + report.warnings, [])
+
+    def small(d: Draw) -> list:
+        cell = render._numbers_cell(d, cfg, spec)
+        line = _re.search(r'<div class="bonus"[^>]*>(.*?)</div>', cell).group(1)
+        numbers = line.split('<span class="bgap"></span>')
+        return ["".join(_re.findall(r'class="b">(\d)<', n)) for n in numbers]
+
+    check("suba: printed as two numbers", small(row), ["1754", "754"])
+
+    # Draws with neither (October) still print; one without the other is refused.
+    def ok(digits: str, parts: list) -> bool:
+        d = Draw(key="suba_dawasak", source="NLB", draw_no="481", zodiac="SAGITTARIUS",
+                 tiers=[["14", "19", "31"]], bonus=list(digits), bonus_parts=parts,
+                 bonus_source="html" if digits else None)
+        return validate.check_draw(d, spec).ok
+
+    check("suba: a draw with neither number prints", ok("", []), True)
+    check("suba: No. 1 alone is refused", ok("1754", []), False)
+    check("suba: the wrong way round is refused", ok("7541754", [3, 4]), False)
+
+    # A sheet archived before November has the one number and reprints as it was.
+    old = Draw(key="suba_dawasak", source="NLB", draw_no="404", tiers=[["38", "45", "57"]],
+               zodiac="SAGITTARIUS", bonus=list("9255"), bonus_source="html")
+    check("suba: an archived single number reprints whole", small(old), ["9255"])
 
 
 def test_config_covers_both_sites() -> None:
@@ -351,6 +431,8 @@ def test_special_number_reading() -> None:
         ("SF_5424_2026-08-24.jpg", "5424", "2026-08-24", 5, "92095"),
         ("SB_3270_2026-08-31.jpg", "3270", "2026-08-31", 5, "94150"),
         ("SB_3280_2026-09-10.jpg", "3280", "2026-09-10", 5, "53016"),
+        ("SB_3362_2026-12-01.jpg", "3362", "2026-12-01", 5, "11817"),
+        ("SF_5523_2026-12-01.jpg", "5523", "2026-12-01", 5, "96594"),
         # Waasi: a 6-digit E-Bike number above a 5-digit Rs. 25,000 number.
         ("WS_1_2026-10-01.jpg", "1", "2026-10-01", [6, 5], "61574994299"),
         # Supiri Dhana Sampatha's "Super Win": Rs. 200 number above Rs. 40 number.
@@ -982,9 +1064,11 @@ def test_spacing_never_overflows() -> None:
 
 def test_sinhala_date_header() -> None:
     """The date above the table must name the right day and month."""
+    import copy
     from datetime import date as _date
 
     from lotto import render
+    from lotto.models import Sheet
 
     cfg = load()
 
@@ -1011,6 +1095,21 @@ def test_sinhala_date_header() -> None:
         if str(day.year) not in text or str(day.day) not in text:
             failures.append("header: {!r} is missing the year or day number".format(text))
 
+    # The same date in plain numbers, large, above the table only.
+    for day, text in ((_date(2026, 12, 1), "2026-12-01"), (_date(2027, 1, 31), "2027-01-31")):
+        sheet = Sheet(draw_date=day, sheet_code="SK", draws=[])
+        line = '<div class="numdate">{}</div>'.format(text)
+        check("header: {} in numbers".format(text),
+              line in render._date_block(sheet, cfg, where="head"), True)
+        check("header: {} in numbers is not repeated below".format(text),
+              "numdate" in render._date_block(sheet, cfg, where="below"), False)
+    if float(cfg.layout["header_numbers_pt"]) < float(cfg.layout["header_date_pt"]):
+        failures.append("header: the date in numbers should be at least as large as the Sinhala")
+    off = copy.deepcopy(cfg)
+    off.layout["show_header_numbers"] = False
+    check("header: the date in numbers can be switched off",
+          "numdate" in render._date_block(sheet, off, where="head"), False)
+
     check("header: twelve month names", len(render.SI_MONTHS), 12)
     check("header: seven day names", len(render.SI_WEEKDAYS), 7)
     check(
@@ -1035,20 +1134,25 @@ def test_sheet_stays_on_one_page() -> None:
     printable = page - 2 * float(lay.get("margin_top_mm", 12))
     inner = 210.0 - 2 * float(lay.get("margin_side_mm", 14))
 
-    block = render._date_block_mm(cfg)
+    top = render._date_block_mm(cfg, "head")
+    below = render._date_block_mm(cfg, "below")
     table = render._table_height_mm(cfg)
+
+    # The line of numbers is only in the top block, and is paid for there.
+    check("layout: the top block is taller by the line of numbers",
+          round(top - below, 2), round(render._header_numbers_mm(cfg), 2))
 
     used = table
     if lay.get("show_header_date", True):
-        used += block
+        used += top
     if lay.get("show_footer_date", True):
-        used += block
+        used += below
 
     if used > printable:
         failures.append(
             "layout: the sheet needs {:.1f}mm but only {:.1f}mm prints on one page "
-            "(table {:.1f}mm + {:.1f}mm per date block)".format(
-                used, printable, table, block
+            "(table {:.1f}mm + {:.1f}mm and {:.1f}mm of date)".format(
+                used, printable, table, top, below
             )
         )
 
@@ -1113,12 +1217,12 @@ def test_sheet_stays_on_one_page() -> None:
     for pt in (16, 18, 20, 24):
         bigger = copy.deepcopy(cfg)
         bigger.layout["header_date_pt"] = pt
-        b = render._date_block_mm(bigger)
+        b = render._date_block_mm(bigger, "head") + render._date_block_mm(bigger, "below")
         t = render._table_height_mm(bigger)
-        if t + 2 * b > printable + 0.01:
+        if t + b > printable + 0.01:
             failures.append(
                 "layout: at header_date_pt {} the sheet needs {:.1f}mm of "
-                "{:.1f}mm".format(pt, t + 2 * b, printable)
+                "{:.1f}mm".format(pt, t + b, printable)
             )
         if t < 120:
             failures.append(
@@ -1211,10 +1315,12 @@ def main() -> int:
         test_nlb,
         test_dlb,
         test_dlb_waasi,
+        test_special_graphic_is_found_whatever_it_is_called,
         test_nlb_ayubo,
         test_extra_groups_beyond_the_rule_are_left_off,
         test_ayubo_without_its_small_numbers,
         test_prize_labels_go_in_front_of_their_numbers,
+        test_suba_dawasak_has_two_promotional_numbers,
         test_config_covers_both_sites,
         test_zodiac_names,
         test_bonus_rule_reads_one_or_several_numbers,

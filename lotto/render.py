@@ -261,26 +261,65 @@ _HEAD_MIN_MM = 10.0        # matches min-height on .head in the stylesheet
 _HEAD_MARGIN_MM = 3.0      # the gap between the block and the table
 
 
-def _date_block_mm(cfg: Config) -> float:
+_NUMBERS_LINE = 1.15       # line-height of the date in numbers; digits only,
+                           # so it can sit tighter than the Sinhala
+
+
+def _shows_numbers(cfg: Config, where: str) -> bool:
+    """The date in numbers is printed once, in the block above the table."""
+    return where == "head" and bool(cfg.lay("show_header_numbers", True))
+
+
+def _numbers_date(day: date, cfg: Config) -> str:
+    """The draw date in plain numbers, e.g. '2026-12-01'.
+
+    The wording can be rearranged with header_numbers_format in config.yaml.
+    """
+    template = cfg.lay("header_numbers_format", "{year}-{month2}-{day2}")
+    return template.format(
+        year=day.year,
+        month=day.month,
+        day=day.day,
+        day2="{:02d}".format(day.day),
+        month2="{:02d}".format(day.month),
+    )
+
+
+def _header_numbers_mm(cfg: Config) -> float:
+    """The height of the line with the date in numbers."""
+    return float(cfg.layout.get("header_numbers_pt", 24)) * _NUMBERS_LINE * _PT_MM
+
+
+def _date_block_mm(cfg: Config, where: str) -> float:
     """How much vertical space one date block actually takes.
 
-    Worked out from the type sizes rather than fixed, because a block that
-    turns out taller than reserved gets split across the page break - the
-    Sinhala line stays put and the small date and code box slide onto a
-    second sheet.
+    The block above the table ("head") is the taller of the two: it also
+    carries the date in numbers.  Worked out from the type sizes rather than
+    fixed, because a block that turns out taller than reserved gets split
+    across the page break - the Sinhala line stays put and the small date and
+    code box slide onto a second sheet.
     """
     lay = cfg.layout
     height = float(lay.get("header_date_pt", 16)) * 1.3 * _PT_MM
     if lay.get("show_header_date_iso", True):
         height += float(lay.get("header_date_sub_pt", 8.5)) * 1.25 * _PT_MM + 0.3
+    if _shows_numbers(cfg, where):
+        height += _header_numbers_mm(cfg)
     return max(height, _HEAD_MIN_MM) + _HEAD_MARGIN_MM
 
 
 def _date_block(sheet: Sheet, cfg: Config, *, where: str) -> str:
-    """The centred Sinhala date, with the sheet code on its right."""
+    """The centred Sinhala date, with the sheet code on its right.
+
+    Above the table the same date follows underneath in plain numbers.
+    """
     sub = ""
+    if _shows_numbers(cfg, where):
+        sub += '<div class="numdate">{}</div>'.format(
+            _esc(_numbers_date(sheet.draw_date, cfg))
+        )
     if cfg.lay("show_header_date_iso", True):
-        sub = '<div class="sub">{}</div>'.format(_esc(sheet.draw_date.strftime("%Y-%m-%d")))
+        sub += '<div class="sub">{}</div>'.format(_esc(sheet.draw_date.strftime("%Y-%m-%d")))
     day = '<div class="day">{}{}</div>'.format(
         _esc(_sinhala_date(sheet.draw_date, cfg)), sub
     )
@@ -335,12 +374,11 @@ def _table_height_mm(cfg: Config, warnings: int = 0) -> float:
     page = _PAGE_HEIGHT_MM.get(str(lay.get("page", "A4")).upper(), 297.0)
     printable = page - 2 * float(lay.get("margin_top_mm", 12))
 
-    block = _date_block_mm(cfg)
     used = 0.0
     if lay.get("show_header_date", True):
-        used += block
+        used += _date_block_mm(cfg, "head")
     if lay.get("show_footer_date", True):
-        used += block
+        used += _date_block_mm(cfg, "below")
     if lay.get("show_footer", False):
         used += 6.0
     used += _warnings_mm(warnings)
@@ -352,7 +390,9 @@ def _table_height_mm(cfg: Config, warnings: int = 0) -> float:
 
 # The cell border, and what padding adds to a cell's content top and bottom.
 _BORDER_MM = 1.1 * _PT_MM
-_CELL_CHROME_MM = 2 * 1.0
+# The padding is tight because the date in numbers takes its line from the rows.
+_CELL_PAD_MM = 0.7
+_CELL_CHROME_MM = 2 * _CELL_PAD_MM
 
 
 def _row_height_mm(cfg: Config, rows: int, warnings: int = 0) -> float:
@@ -432,6 +472,10 @@ html, body {{
     white-space: nowrap;
     padding: 0 2mm;
 }}
+.head .day .numdate {{
+    font-size: {header_numbers_pt}pt;
+    line-height: {numbers_line};
+}}
 .head .day .sub {{
     font-size: {header_sub_pt}pt;
     font-weight: 400;
@@ -459,7 +503,7 @@ table.results {{
 table.results tr {{ height: {row_h}mm; }}   /* every row the same */
 table.results td {{
     border: 1.1pt solid #000;
-    padding: 1mm 1.5mm;
+    padding: {cell_pad}mm 1.5mm;
     vertical-align: middle;
     text-align: center;
     overflow: hidden;
@@ -562,6 +606,9 @@ td.extra .zicon {{
         bonus_gap=lay.get("bonus_gap_em", 0.55),
         bonus_group_gap=lay.get("bonus_group_gap_em", 2.2),
         header_pt=lay.get("header_date_pt", 15),
+        header_numbers_pt=lay.get("header_numbers_pt", 24),
+        numbers_line=_NUMBERS_LINE,
+        cell_pad=_CELL_PAD_MM,
         header_sub_pt=lay.get("header_date_sub_pt", 8.5),
         table_h=_table_height_mm(cfg, warnings),
         row_h=_row_height_mm(cfg, rows, warnings),

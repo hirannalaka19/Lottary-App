@@ -59,6 +59,13 @@ layout:
   # plus {day2} and {month2} for zero-padded numbers.
   header_date_format: "{year} {month} {day} {weekday}"
 
+  # The same date in plain numbers, large, under the Sinhala one at the top
+  # of the sheet, e.g. "2026-12-01". Available: {year} {month} {day}, plus
+  # {day2} and {month2} for zero-padded numbers.
+  show_header_numbers: true
+  header_numbers_pt: 24
+  header_numbers_format: "{year}-{month2}-{day2}"
+
   # The same date repeated underneath the table.
   show_footer_date: true
   footer_show_code: true        # repeat the SK box below as well
@@ -134,12 +141,14 @@ lotteries:
     pad: 1
     expect: { tiers: [2, 3, 4], letter: true, bonus: 0 }
 
+  # From 2026-11-09 two promotional numbers: No. 1 of four digits and No. 2
+  # of three.  Both print small underneath, No. 1 first - both or neither.
   - key: suba_dawasak
     source: NLB
     match: "Suba-dawasak"
     name_si: "සුභ දවසක්"
     pad: 2
-    expect: { tiers: [3], zodiac: true, bonus: "optional:4" }
+    expect: { tiers: [3], zodiac: true, bonus: "optional:4+3" }
 
   # A letter and four digits.  The first draw also carried three numbers
   # underneath - Millionaire (6), Lakshapathi (5) and Gold Coins (6) - and

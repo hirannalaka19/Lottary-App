@@ -66,7 +66,8 @@ Eighteen rows, in this order — nine from NLB, then nine from DLB:
 The draw date is printed large in Sinhala with the day name, e.g.
 **2026 අගෝස්තු 24 සඳුදා**, both above and below the table, with the sheet
 code (`SK`) beside each. Having it at the foot as well means the day is still
-identifiable if the sheet is cut or folded.
+identifiable if the sheet is cut or folded. Under the top one the same date is
+printed in large plain numbers, **2026-08-24**.
 
 The rows are stretched to fill whatever height is left once those two blocks
 are placed, so the sheet is always exactly one page. Leave `table_height_mm`
@@ -80,8 +81,9 @@ Suba-dawasak, Lagna Wasana).
 
 **The small digits** printed under the numbers are the extra draws:
 
-* NLB — *Sunday Bonus* (Dhana Nidhanaya, NLB Jaya) and *Promotional Draw*
-  (Suba-dawasak). These are written on the page as text.
+* NLB — *Sunday Bonus* (Dhana Nidhanaya, NLB Jaya) and *Promotional No. 1*
+  (four digits) and *No. 2* (three digits) for Suba-dawasak, side by side. These
+  are written on the page as text.
 * DLB — the *Super Cash* / *Lucky Chance* special number for Super Ball and
   Shanida. DLB publishes these **only inside a picture**, so the app reads the
   picture. See *How the special numbers are handled* below.
@@ -224,6 +226,8 @@ Everything adjustable lives in **`config.yaml`**:
     {weekday}`, plus `{day2}` and `{month2}` for zero-padded numbers.
   * `show_header_date: false` leaves the top one off, `show_footer_date: false`
     the bottom one, and `footer_show_code: false` drops the repeated code box.
+  * `header_numbers_pt` and `header_numbers_format` — the date in plain numbers
+    at the top; `show_header_numbers: false` leaves it off.
   * `show_header_date_iso: true` adds a small `2026-08-24` under each.
 * `lotteries` — the eighteen rows: their Sinhala names, the order they print in,
   zero-padding, and the checks applied to each

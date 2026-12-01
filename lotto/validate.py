@@ -186,16 +186,19 @@ def check_draw(draw: Draw, spec: dict, day: date | None = None) -> Report:
             )
         )
 
-    if draw.bonus_image and not draw.bonus:
+    if (draw.bonus_image or draw.bonus_missing) and not draw.bonus:
         # Name the day on the command.  "fix" writes the correction into the
         # file for whichever day it is given and falls back to today, so a
         # sheet being rebuilt for yesterday would otherwise be told to type
         # the number into today's file, where the rebuild never looks for it.
         when = " --date {}".format(day.isoformat()) if day else ""
         r.error(
-            "{}: this draw published a special-number graphic but the digits could not "
-            "be read. Enter them by hand with:  {} fix {} bonus <digits>{}".format(
-                where, LAUNCHER, spec["key"], when
+            "{}: this draw published a special-number graphic but {}. "
+            "Enter them by hand with:  {} fix {} bonus <digits>{}".format(
+                where,
+                "the digits could not be read" if draw.bonus_image
+                else "the picture could not be found on the page",
+                LAUNCHER, spec["key"], when,
             )
         )
 
