@@ -185,10 +185,32 @@ namespace FoxLottary
             return order < 0 || lines[lines.Length - 1].Trim() != stamp;
         }
 
+        // The first builds were numbered by date (2026.12.05); plain numbers
+        // (1.0.0) came after them, so a version whose first number is a year
+        // is older than any plain one.  No version at all is oldest.
+        private const long DateEraFrom = 1000;
+
+        private static int Era(MatchCollection parts)
+        {
+            bool none = true;
+            foreach (Match part in parts)
+            {
+                if (long.Parse(part.Value) != 0) { none = false; break; }
+            }
+            if (none) { return 0; }
+            return long.Parse(parts[0].Value) >= DateEraFrom ? 1 : 2;
+        }
+
         internal static int CompareVersions(string a, string b)
         {
             MatchCollection left = Regex.Matches(a ?? "", "[0-9]+");
             MatchCollection right = Regex.Matches(b ?? "", "[0-9]+");
+            int eraLeft = Era(left);
+            int eraRight = Era(right);
+            if (eraLeft != eraRight)
+            {
+                return eraLeft < eraRight ? -1 : 1;
+            }
             for (int i = 0; i < Math.Max(left.Count, right.Count); i++)
             {
                 long x = i < left.Count ? long.Parse(left[i].Value) : 0;

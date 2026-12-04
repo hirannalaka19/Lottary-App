@@ -323,19 +323,27 @@ def test_versions() -> None:
     check("versions: this build has one", bool(updater.version_key(VERSION)), True)
     check("versions: a trailing .0 changes nothing, as in the launcher",
           updater.is_newer("2026.12.05.0", "2026.12.05"), False)
+    check("versions: 1.0.0 comes after the date builds", updater.is_newer("1.0.0", "2026.12.05"), True)
+    check("versions: ... and a date build never after 1.0.0",
+          updater.is_newer("2026.12.31", "1.0.0"), False)
+    check("versions: a fix is newer", updater.is_newer("v1.0.1", "1.0.0"), True)
+    check("versions: 1.10.0 after 1.9.0", updater.is_newer("1.10.0", "1.9.0"), True)
+    check("versions: 1.0 is 1.0.0", updater.is_newer("1.0", "1.0.0"), False)
+    check("versions: none at all is oldest", updater.is_newer("0.0.1", ""), True)
+    check("versions: this build is a plain number", updater.version_key(VERSION)[0], 2)
 
 
 def test_release_descriptions() -> None:
-    good = json.loads(_release("https://github.com/o/r/releases", "2099.1.1", b"MZ", digest=True))
+    good = json.loads(_release("https://github.com/o/r/releases", "99.1.1", b"MZ", digest=True))
     release = updater.read_release(good)
-    check("release: version from the tag", release.version, "2099.1.1")
+    check("release: version from the tag", release.version, "99.1.1")
     check("release: checksum from GitHub", release.sha256, hashlib.sha256(b"MZ").hexdigest())
     check("release: first line of notes kept", release.notes.splitlines()[0], "Faster start")
-    elsewhere = json.loads(_release("https://example.com", "2099.1.1", b"MZ", digest=True))
+    elsewhere = json.loads(_release("https://example.com", "99.1.1", b"MZ", digest=True))
     raises("release: a download outside GitHub is refused", updater.UpdateError,
            lambda: updater.read_release(elsewhere))
     raises("release: without the program", updater.UpdateError,
-           lambda: updater.read_release({"tag_name": "v2099.1.1", "assets": []}))
+           lambda: updater.read_release({"tag_name": "v99.1.1", "assets": []}))
     raises("release: without a version", updater.UpdateError,
            lambda: updater.read_release({"tag_name": "latest", "assets": []}))
     raises("no update source set", updater.UpdateError, lambda: updater.latest_url(""))
@@ -353,13 +361,13 @@ def test_download_and_checks(scratch: Path) -> None:
         files.clear()
         raises("no release published yet", updater.UpdateError, lambda: updater.find_latest("o/r"))
 
-        files.update({"/latest": (200, _release(base, "2099.1.1", program, digest=True)),
+        files.update({"/latest": (200, _release(base, "99.1.1", program, digest=True)),
                       "/download/FoX-Lottary.exe": (200, program)})
         release = updater.find_latest("o/r")
         seen = []
         saved, saved_sha = updater.download(
             release, progress=lambda got, total: seen.append((got, total)))
-        check("download: saved under its version", saved.name, "FoX Lottary 2099.1.1.exe")
+        check("download: saved under its version", saved.name, "FoX Lottary 99.1.1.exe")
         check("download: the bytes are the program", saved.read_bytes() == program, True)
         check("download: progress reached the end", seen[-1], (len(program), len(program)))
         check("download: its checksum comes back", saved_sha, hashlib.sha256(program).hexdigest())
@@ -369,20 +377,20 @@ def test_download_and_checks(scratch: Path) -> None:
                lambda: updater.install(saved, saved_sha))
 
         sha = hashlib.sha256(program).hexdigest()
-        files["/latest"] = (200, _release(base, "2099.1.2", program, digest=False, checksum=sha))
+        files["/latest"] = (200, _release(base, "99.1.2", program, digest=False, checksum=sha))
         files["/download/FoX-Lottary.exe.sha256"] = (200, "{}  FoX-Lottary.exe\n".format(sha).encode())
         newer, _ = updater.download(updater.find_latest("o/r"))
-        check("download: checked against the .sha256 file", newer.name, "FoX Lottary 2099.1.2.exe")
+        check("download: checked against the .sha256 file", newer.name, "FoX Lottary 99.1.2.exe")
         check("download: the older download is cleared", saved.exists(), False)
 
         files["/download/FoX-Lottary.exe.sha256"] = (200, ("0" * 64).encode())
         raises("download: a wrong checksum is refused", updater.UpdateError,
                lambda: updater.download(updater.find_latest("o/r")))
-        files["/latest"] = (200, _release(base, "2099.1.3", program, digest=False))
+        files["/latest"] = (200, _release(base, "99.1.3", program, digest=False))
         raises("download: no checksum at all is refused", updater.UpdateError,
                lambda: updater.download(updater.find_latest("o/r")))
         not_a_program = b"<html>" + os.urandom(100)
-        files["/latest"] = (200, _release(base, "2099.1.4", not_a_program, digest=True))
+        files["/latest"] = (200, _release(base, "99.1.4", not_a_program, digest=True))
         files["/download/FoX-Lottary.exe"] = (200, not_a_program)
         raises("download: something that is not a program is refused", updater.UpdateError,
                lambda: updater.download(updater.find_latest("o/r")))
@@ -394,7 +402,7 @@ def test_download_and_checks(scratch: Path) -> None:
               updater.LATEST_API.format(repo="o/r"))
         os.environ[updater.API_ENV] = base + "/latest"
         check("download: nothing half-finished is left behind",
-              sorted(p.name for p in updater.DOWNLOAD_DIR.iterdir()), ["FoX Lottary 2099.1.2.exe"])
+              sorted(p.name for p in updater.DOWNLOAD_DIR.iterdir()), ["FoX Lottary 99.1.2.exe"])
     finally:
         os.environ.pop(updater.API_ENV, None)
         server.shutdown()
@@ -449,10 +457,10 @@ def test_window_parts(scratch: Path) -> None:
         check("first sighting: said more gently", app._chip.cget("text"), "dlb.lk not recognised")
 
         bar = app._updates
-        offer = updater.Release("2099.1.1", "https://github.com/x", 1, "a" * 64, None, "Faster start")
+        offer = updater.Release("99.1.1", "https://github.com/x", 1, "a" * 64, None, "Faster start")
         bar._handle(("found", offer, False))
         check("update: offered", bar._text.cget("text").startswith(
-            "{} 2099.1.1 is ready to install (you have {}).".format(theme.APP_NAME, VERSION)), True)
+            "{} 99.1.1 is ready to install (you have {}).".format(theme.APP_NAME, VERSION)), True)
         check("update: with a button", bar._button.cget("text"), "Download and install")
         bar._release = None
         same = updater.Release(VERSION, "https://github.com/x", 1, "a" * 64, None, "")
@@ -469,8 +477,8 @@ def test_window_parts(scratch: Path) -> None:
               bar._text.cget("text").startswith("Wait for the current run to finish"), True)
         app._busy = False
 
-        bar._program, bar._program_version = (scratch / "old.exe", "x" * 64), "2099.1.1"
-        newer_offer = updater.Release("2099.1.5", "https://github.com/x", 1, "a" * 64, None, "")
+        bar._program, bar._program_version = (scratch / "old.exe", "x" * 64), "99.1.1"
+        newer_offer = updater.Release("99.1.5", "https://github.com/x", 1, "a" * 64, None, "")
         bar._handle(("found", newer_offer, True))
         check("update: an older download is not installed once a newer one is offered",
               bar._program, None)

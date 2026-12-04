@@ -146,6 +146,15 @@ def test_refuses_while_the_program_is_open(bench: Bench) -> None:
     check("... and is left as it was", bench.which(), "newest")
 
 
+def test_plain_numbers_follow_dates(bench: Bench) -> None:
+    plain = bench.build("plain", "1.0.0", "plain")
+    bench.run(plain, "--check")
+    check("1.0.0 replaces a date-numbered program", bench.which(), "plain")
+    dated = bench.build("dated", "2026.12.31", "dated")
+    bench.run(dated, "--check")
+    check("... and a date-numbered file never puts itself back", bench.which(), "plain")
+
+
 def main() -> int:
     if make_portable.compiler() is None:
         print("  skipped: the C# compiler of Windows is not on this PC")
@@ -159,7 +168,7 @@ def main() -> int:
     try:
         bench = Bench(base)
         for test in (test_versions_and_kept_files, test_waits_for_the_old_window,
-                     test_refuses_while_the_program_is_open):
+                     test_refuses_while_the_program_is_open, test_plain_numbers_follow_dates):
             try:
                 test(bench)
                 print("  ran  {}".format(test.__name__))

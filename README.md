@@ -326,8 +326,9 @@ Worth knowing:
 
 Every copy of FoX Lottary can update itself from GitHub releases:
 
-1. Raise `VERSION` in [lotto/version.py](lotto/version.py) (a date, `2026.12.10`;
-   a second build that day is `2026.12.10.2`).
+1. Raise `VERSION` in [lotto/version.py](lotto/version.py): `1.0.1` for a fix,
+   `1.1.0` for new features, `2.0.0` for a big change. (The very first builds
+   were numbered by date, `2026.12.05`; every plain number counts as newer.)
 2. Run `build_exe.bat`.
 3. Run `python tools\make_release.py`. It puts `FoX-Lottary.exe` and its
    SHA-256 in `dist\release\` and prints the `gh release create` command that

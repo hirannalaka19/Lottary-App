@@ -73,14 +73,24 @@ class Release:
 
 # ---- versions ------------------------------------------------------------
 
+_DATE_ERA_FROM = 1000      # a first number this big is a year: the old date versions
+
+
 def version_key(text: str) -> tuple[int, ...]:
-    """'v2026.12.04' -> (2026, 12, 4), for comparing.  Trailing zeros are
-    dropped, so 2026.12.05.0 is the same as 2026.12.05 - as the launcher
-    counts it."""
+    """'v1.2.3' -> (2, 1, 2, 3), for comparing - the launcher counts the same way.
+
+    The first number says which numbering a version belongs to: 0 for none
+    at all, 1 for the first builds, numbered by date (2026.12.05), 2 for the
+    plain numbers used since (1.0.0).  So 1.0.0 comes after 2026.12.05.
+    Trailing zeros are dropped, so 1.0 is the same as 1.0.0.
+    """
     parts = [int(part) for part in re.findall(r"\d+", text or "")]
     while parts and parts[-1] == 0:
         parts.pop()
-    return tuple(parts)
+    if not parts:
+        return (0,)
+    era = 1 if parts[0] >= _DATE_ERA_FROM else 2
+    return (era, *parts)
 
 
 def is_newer(candidate: str, current: str = VERSION) -> bool:
