@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from datetime import date, datetime
 
-from . import dlb, fetcher, nlb, paths, special, store, validate
+from . import dlb, fetcher, nlb, paths, sitewatch, special, store, validate
 from .config import Config
 from .models import Draw, Sheet
 
@@ -17,14 +17,19 @@ class BuildError(RuntimeError):
         self.report = report
 
 
-def _scrape() -> tuple[dict, dict]:
-    """One full read of both websites -> ({site: iso date}, {name: Draw})."""
-    nlb_date, nlb_rows = nlb.parse(fetcher.fetch_nlb())
-    dlb_date, dlb_rows = dlb.parse(fetcher.fetch_dlb())
-    return (
-        {"nlb.lk": nlb_date, "dlb.lk": dlb_date},
-        {"NLB": nlb_rows, "DLB": dlb_rows},
-    )
+def _scrape(cfg: Config) -> tuple[dict, dict]:
+    """One full read of both websites -> ({site: iso date}, {key: Draw}).
+
+    A page that arrives but cannot be read - or on which most of a site's
+    lotteries are missing - raises sitewatch.SiteChanged, so the person is
+    told the site has changed rather than shown a list of missing rows.
+    """
+    (nlb_date, nlb_rows), nlb_html = sitewatch.read("nlb.lk", fetcher.fetch_nlb, nlb.parse)
+    (dlb_date, dlb_rows), dlb_html = sitewatch.read("dlb.lk", fetcher.fetch_dlb, dlb.parse)
+    draws = _match({"NLB": nlb_rows, "DLB": dlb_rows}, cfg.lotteries)
+    sitewatch.check_found("nlb.lk", "NLB", nlb_html, draws, cfg.lotteries)
+    sitewatch.check_found("dlb.lk", "DLB", dlb_html, draws, cfg.lotteries)
+    return {"nlb.lk": nlb_date, "dlb.lk": dlb_date}, draws
 
 
 def _match(rows_by_source: dict, specs: list) -> dict:
@@ -157,8 +162,7 @@ def scrape(
     reading the graphics, applying typed-in values, checking - is done by
     assemble(), which can be run again on the same scrape.
     """
-    site_dates, rows = _scrape()
-    draws = _match(rows, cfg.lotteries)
+    site_dates, draws = _scrape(cfg)
 
     report = validate.Report()
 
@@ -167,8 +171,14 @@ def scrape(
     if double_check:
         log.info("second read for verification")
         try:
-            site_dates2, rows2 = _scrape()
-            draws2 = _match(rows2, cfg.lotteries)
+            site_dates2, draws2 = _scrape(cfg)
+        except sitewatch.SiteChanged as exc:
+            # The first read of this same run was fine, so this is a passing
+            # fault, not a new layout: it must not start the "changed" clock.
+            sitewatch.forget(exc.site)
+            report.warn("second verification read failed: {} sent a page that was not its "
+                        "results page{}".format(
+                            exc.site, " (kept in {})".format(exc.saved) if exc.saved else ""))
         except Exception as exc:  # noqa: BLE001
             report.warn("second verification read failed: {}".format(exc))
         else:

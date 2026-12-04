@@ -14,6 +14,10 @@ are bonus rows and are printed small underneath the main numbers.  Most
 lotteries have at most one; Ayubo has three - "Millionaire Number",
 "Lakshapathi Number" and "Gold Coins" - so every group is kept, in order,
 and the lottery's rule in config.yaml decides how many of them are printed.
+
+The small numbers are kept as single digits.  Mahajana Sampatha's car number
+opens with a two-digit ball ("18", class "Number-2"); that is padded to two
+digits and stored as its two digits, so a "5" cannot shorten the number.
 """
 from __future__ import annotations
 
@@ -97,6 +101,8 @@ def _parse_groups(cell: Tag) -> tuple[list[list[str]], list[tuple[str, list[str]
             elif title == "Zodiac":
                 extra["zodiac"] = zodiac.canonical(value)
             elif title.startswith("Number"):
+                if current_label and "Number-2" in (li.get("class") or []):
+                    value = value.zfill(2)
                 numbers.append(value)
             elif value:
                 # Unlabelled item - keep it rather than lose data.
@@ -139,7 +145,9 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
         tiers, bonuses, extra = _parse_groups(tds[1])
 
         bonus_label = bonuses[0][0] if bonuses else None
-        bonus_numbers = [n for _, group in bonuses for n in group]
+        # One entry per digit, whatever the site put in one ball.
+        digits = [[c for n in group for c in n] for _, group in bonuses]
+        bonus_numbers = [c for group in digits for c in group]
 
         out[name] = Draw(
             key="",
@@ -154,7 +162,7 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
             bonus_label=bonus_label,
             bonus=bonus_numbers,
             bonus_source="html" if bonus_numbers else None,
-            bonus_parts=[len(group) for _, group in bonuses] if len(bonuses) > 1 else [],
+            bonus_parts=[len(group) for group in digits] if len(digits) > 1 else [],
             bonus_labels=[lbl for lbl, _ in bonuses],
         )
 

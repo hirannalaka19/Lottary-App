@@ -1,6 +1,7 @@
 ====================================================================
- DAILY LOTTERY RESULTS SHEET  -  NLB + DLB
- Standalone version. No Python needed on this computer.
+ FoX LOTTARY  -  DAILY LOTTERY RESULTS SHEET  (NLB + DLB)
+ One file: "FoX Lottary.exe". Double-click it and the window opens.
+ Nothing to install. No Python needed on this computer.
 ====================================================================
 
 WHAT THIS DOES
@@ -9,30 +10,59 @@ Every day it collects the results of all 18 lotteries from nlb.lk and
 dlb.lk, puts them on one A4 page in the usual layout, and saves it as a
 PDF you can print.
 
-The PDF appears in the "out" folder next to this program, named like
+The PDF is saved in the program's "out" folder, named like
 
     out\lottery-results-2026-08-24.pdf
+
+You do not have to go looking for it: the window opens it for you.
 
 
 HOW TO USE IT
 -------------
-Double-click            LotteryResultsSheet.exe
+Double-click            FoX Lottary.exe        (the fox icon)
 
-It asks which day you want:
+That one file is all you carry to a PC. Keep it anywhere - the
+Desktop, a USB stick.
 
-    Which day's results do you want?
+The very first start on a PC takes a few seconds ("Getting ready"):
+the program unpacks itself once, into
 
-      1)  Today       2026-08-30  ඉරිදා
-      2)  Yesterday   2026-08-29  සෙනසුරාදා
-      3)  Another day
+    %LOCALAPPDATA%\FoX Lottary\        (this folder)
 
-    Choose 1, 2 or 3 [1]:
+After that the window opens straight away. A newer FoX Lottary.exe
+replaces the program there by itself and keeps your results and PDFs.
 
-Press Enter for today. The eighteen results scroll past, and the PDF
-opens by itself. Press Enter again to close the window.
+A window opens.
 
-To skip the question, run it from a Command Prompt with
---today or --yesterday.
+  1. Choose the day:  Today, Yesterday, or Other day (type the date).
+  2. Press  Get results.
+  3. The eighteen results appear in the window and the PDF opens by
+     itself.
+
+"Keep trying until published" makes it wait for the two websites if
+the results are not up yet. Press Stop to give up waiting.
+
+"Open PDF" and "Open folder" at the bottom left bring back the last
+sheet. A day you have already printed is shown as soon as you choose
+it, and "Make the saved sheet's PDF again" rebuilds its PDF.
+
+If a special number cannot be read from its picture, the window shows
+you the picture and asks you to type the number - twice, to be sure.
+
+HISTORY - press "History" at the top. It lists every day saved on
+this PC. Type numbers, like  07 18  (add a letter if you want one),
+and press Search: it shows every draw where all of them came up,
+newest first, and when they last did. "Open" shows that day's sheet.
+Only days this PC made a sheet for are in it.
+
+UPDATES - "Check for updates" at the bottom left. When a newer
+version is out, a bar at the top offers it. Press "Download and
+install", then "Restart now": the window closes and opens again with
+the new version. Your results and PDFs are kept.
+
+The older black-window program, LotteryResultsSheet.exe, is in this
+folder. It does the same job, and the scheduled task and the
+commands further down use it.
 
 
 WHAT THIS COMPUTER NEEDS
@@ -77,9 +107,9 @@ a message instead of a wrong page. The common ones:
         Super Ball and Shanida publish their 5-digit special number
         only inside a picture, and Waasi publishes two (a 6-digit
         E-Bike number and a 5-digit Rs. 25,000 number) the same way.
-        When you have double-clicked the program
-        it opens that picture and asks you to type the number: first
-        the draw number printed on it, then the 5 digits, twice. Check
+        The window shows you that picture and asks you to type the
+        number: first the draw number printed on it (unless the program
+        has already checked it), then the 5 digits, twice. Check
         that the draw number and date on the picture are the day you
         are building before you type anything.
 
@@ -94,6 +124,16 @@ a message instead of a wrong page. The common ones:
         swapped by accident:
 
             LotteryResultsSheet.exe fix waasi bonus 615749+94299 --date <date>
+
+  "... sent a page FoX Lottary does not recognise"
+        The website answered with something that is not its results
+        page - often a passing fault. Try again in a few minutes.
+
+  "... has changed how its results page is laid out"
+        The website still is not recognised an hour later: it has
+        been rebuilt, and FoX Lottary needs an update. Press "Check
+        for updates". A copy of the page is saved in logs\pages\ for
+        whoever looks after FoX Lottary.
 
   "No Microsoft Edge or Google Chrome installation was found"
         Install Edge or Chrome on this PC.
@@ -131,8 +171,11 @@ FOLDERS
     data\overrides\ values you typed in by hand
     data\special\   the special-number pictures, one per draw
     logs\           one log per day
+    logs\pages\     copies of website pages that could not be read
+    data\updates\   the newest downloaded FoX Lottary.exe, if any
     assets\zodiac\  the zodiac pictures
     _internal\      the program itself - do not touch
 
-Do not move the .exe out of this folder on its own. The whole folder
-has to travel together.
+To get to this folder: press Windows+R, type  %LOCALAPPDATA%\FoX Lottary
+and press Enter. Leave the two .exe files in here where they are - the
+one to carry around is the single FoX Lottary.exe you were given.

@@ -233,8 +233,9 @@ def check_sheet(
         draw = draws.get(key)
         if draw is None:
             message = (
-                "{}: '{}' was not found on the {} website. Check the 'match' name in "
-                "config.yaml.".format(key, spec["match"], spec["source"])
+                "{}: '{}' was not found on the {} website. It may have been renamed "
+                "there; if it is still missing tomorrow, the 'match' name in config.yaml "
+                "needs changing.".format(key, spec["match"], spec["source"])
             )
             # A lottery marked "optional: true" simply leaves its row off the
             # sheet when it is not drawn that day.

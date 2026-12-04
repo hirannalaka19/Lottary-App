@@ -34,6 +34,7 @@ LAUNCHER = "LotteryResultsSheet.exe" if FROZEN else "run.bat"
 
 CONFIG_FILE = ROOT / "config.yaml"
 ASSET_DIR = ROOT / "assets" / "zodiac"
+LOGO_DIR = BUNDLE / "assets" / "logo"   # the fox, packed into the build
 DATA_DIR = ROOT / "data"
 ARCHIVE_DIR = DATA_DIR / "archive"
 OVERRIDE_DIR = DATA_DIR / "overrides"

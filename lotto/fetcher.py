@@ -27,10 +27,24 @@ _HUMAN_RE = re.compile(r"setCookie\(\s*'human'\s*,\s*'([0-9a-fA-F]+)'")
 
 TIMEOUT = 45
 RETRIES = 4
+HUMAN_CHECKS = 3        # nlb.lk sometimes asks again after the first answer
 
 
 class FetchError(RuntimeError):
     pass
+
+
+class PageNotRecognised(FetchError):
+    """The site answered, but with a page that is not its results page.
+
+    Kept apart from a site that did not answer at all: this one may mean the
+    site has changed its layout (see sitewatch.py), and the page that came
+    back is kept on the error so a copy can be saved for whoever fixes it.
+    """
+
+    def __init__(self, message: str, html: str = ""):
+        super().__init__(message)
+        self.html = html
 
 
 def _session() -> requests.Session:
@@ -69,9 +83,10 @@ def fetch_dlb() -> str:
     s = _session()
     html = _get(s, DLB_URL).text
     if "lottery_n_d" not in html:
-        raise FetchError(
+        raise PageNotRecognised(
             "dlb.lk did not return the expected results markup "
-            "(the site layout may have changed)."
+            "(the site layout may have changed).",
+            html,
         )
     return html
 
@@ -79,22 +94,24 @@ def fetch_dlb() -> str:
 def fetch_nlb() -> str:
     """Return the HTML of the NLB home page, clearing the 'human' cookie check."""
     s = _session()
-    first = _get(s, NLB_URL)
+    html = _get(s, NLB_URL).text
 
-    m = _HUMAN_RE.search(first.text)
-    if m:
-        token = m.group(1)
-        log.debug("nlb.lk human token: %s", token)
-        s.cookies.set("human", token, domain="www.nlb.lk", path="/")
-        second = _get(s, NLB_URL, headers={"Referer": NLB_URL})
-        html = second.text
-    else:
-        html = first.text
+    # The check is answered the way a browser answers it, and answered again
+    # if it comes back: now and then the page after the first answer is a
+    # fresh check with a new token, not the results.
+    for _ in range(HUMAN_CHECKS):
+        m = _HUMAN_RE.search(html)
+        if not m:
+            break
+        log.debug("nlb.lk human token: %s", m.group(1))
+        s.cookies.set("human", m.group(1), domain="www.nlb.lk", path="/")
+        html = _get(s, NLB_URL, headers={"Referer": NLB_URL}).text
 
     if 'class="tbl"' not in html or "Latest Results" not in html:
-        raise FetchError(
+        raise PageNotRecognised(
             "nlb.lk did not return the expected results table "
-            "(bot check may have changed, or the site layout moved)."
+            "(bot check may have changed, or the site layout moved).",
+            html,
         )
     return html
 

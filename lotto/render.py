@@ -92,23 +92,47 @@ def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
     gap = _gap_for(draw, cfg)
     out = '<div class="tier" style="--gap:{}em">{}</div>'.format(gap, body)
     if draw.bonus:
-        # The draw knows its own split when the numbers were read off the
-        # picture or typed in; an older archive falls back to the rule.
-        groups = draw.bonus_parts
-        if sum(groups) != len(draw.bonus):
-            groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
-        parts = validate.bonus_groups(draw.bonus, groups)
-        labels = bonus_labels(spec, parts)
+        shown = bonus_numbers(draw, spec)
+        labels = [label for label, _ in shown]
+        parts = ["".join(items) for _, items in shown]
         numbers = [
             ('<span class="blab">{} -</span>'.format(_esc(label)) if label else "")
-            + "".join('<span class="b">{}</span>'.format(_esc(d)) for d in part)
-            for part, label in zip(parts, labels)
+            + "".join('<span class="b">{}</span>'.format(_esc(d)) for d in items)
+            for label, items in shown
         ]
         gap, group_gap = _bonus_gaps_for(parts, cfg, labels)
         out += '<div class="bonus" style="--bg:{}em;--bgg:{}em">{}</div>'.format(
             gap, group_gap, '<span class="bgap"></span>'.join(numbers)
         )
     return out
+
+
+def bonus_numbers(draw: Draw, spec: dict) -> list[tuple[str, list[str]]]:
+    """A draw's small numbers as they are shown: (prize label, items) each.
+
+    The items are single digits, except where the lottery's bonus_lead says
+    a number opens with a few digits that belong together - Mahajana
+    Sampatha's car number is "18" and then five digits.  Used by the sheet,
+    the console table and the window, so all three always agree.
+    """
+    # The draw knows its own split when the numbers were read off the
+    # picture or typed in; an older archive falls back to the rule.
+    groups = draw.bonus_parts
+    if sum(groups) != len(draw.bonus):
+        groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
+    parts = validate.bonus_groups(draw.bonus, groups)
+    labels = bonus_labels(spec, parts)
+    leads = [int(n) for n in (spec.get("bonus_lead") or [])]
+    if len(leads) != len(parts):
+        leads = [0] * len(parts)
+    return [(label, _lead_items(part, lead)) for part, label, lead in zip(parts, labels, leads)]
+
+
+def _lead_items(part: str, lead: int) -> list[str]:
+    """One number's digits, its first *lead* of them kept together as one item."""
+    if not 0 < lead < len(part):
+        return list(part)
+    return [part[:lead]] + list(part[lead:])
 
 
 def bonus_labels(spec: dict, parts: list) -> list[str]:

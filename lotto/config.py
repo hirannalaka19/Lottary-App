@@ -17,6 +17,7 @@ class Config:
         self.timezone: str = data.get("timezone", "Asia/Colombo")
         self.retry: dict = data.get("retry", {}) or {}
         self.layout: dict = data.get("layout", {}) or {}
+        self.updates: dict = data.get("updates", {}) or {}
         self.lotteries: list[dict] = data.get("lotteries", []) or []
         self._check()
 

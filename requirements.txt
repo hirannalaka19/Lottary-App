@@ -10,3 +10,6 @@ tzdata>=2024.1        # Windows has no time zone database of its own
 rapidocr-onnxruntime>=1.3
 pillow>=10.0
 numpy>=1.24
+
+# The window (FoX Lottary). Draws modern widgets on Python's own tkinter.
+customtkinter>=5.2

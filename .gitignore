@@ -12,6 +12,10 @@ data/archive/*
 data/overrides/*
 # the special-number pictures, one per draw
 data/special/*
+# when each website was last not recognised
+data/site_watch.json
+# a downloaded FoX Lottary.exe (about 125 MB)
+data/updates/
 # keep the folders themselves in the repository
 !.gitkeep
 !**/.gitkeep

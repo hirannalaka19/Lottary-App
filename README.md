@@ -11,6 +11,45 @@ out\lottery-results-2026-08-23.html    <-- the same sheet, to check on screen
 
 ---
 
+## The window — FoX Lottary
+
+The app has a window of its own, **FoX Lottary**. In the packaged build it is
+`FoX Lottary.exe`; from this folder it is `python -m lotto.gui`.
+
+* Choose **Today**, **Yesterday** or **Other day**, then press **Get results**.
+  The eighteen rows appear in the window and the PDF opens.
+* **Keep trying until published** waits for the two websites, the same as
+  `--wait`. **Stop** gives up the wait.
+* If a special number cannot be read, the window shows its picture and asks for
+  the number, typed twice — the same rules as the console.
+* A day whose sheet is already saved is shown as soon as it is chosen, and its
+  PDF can be made again.
+* It follows Windows' light or dark mode; the button at the bottom left
+  switches it.
+* **History** (the second heading) lists every day saved on this PC, newest
+  first, with **Open** to show that day's sheet. Type numbers — `07 18`, or
+  `07 18 K` with a letter — and **Search** finds every draw in which all of them
+  came up, newest first, with the numbers marked; the lottery list narrows it to
+  one lottery. It only knows the days this PC made a sheet for.
+* **Check for updates** (bottom left) looks for a newer version, and the window
+  also looks quietly every time it opens. A newer version is offered in a banner;
+  nothing is downloaded until **Download and install** is pressed, and the
+  window only closes for the install on **Restart now** — never during a run.
+  See *Publishing an update* below.
+* When a website sends a page the reader cannot make sense of, the window says
+  so in those words — *"nlb.lk sent a page FoX Lottary does not recognise"* —
+  rather than listing missing rows. If the same site is still not recognised an
+  hour later it says *"nlb.lk has changed how its results page is laid out"*
+  and looks for an update. A copy of each such page is kept in `logs\pages\`
+  for whoever fixes the reader (it makes a ready test fixture).
+
+The window applies exactly the checks described below, through the same code
+(`lotto/session.py`). The console program is unchanged and still does the
+scheduled run. The logo is drawn by `tools/make_logo.py` into `assets\logo\`,
+and the window's colours (`lotto/theme.py`) are taken from it.
+
+---
+
 ## Getting started
 
 1. Double-click **`setup.bat`** — once only. It installs what is needed and
@@ -81,6 +120,10 @@ Suba-dawasak, Lagna Wasana).
 
 **The small digits** printed under the numbers are the extra draws:
 
+* NLB — Mahajana Sampatha's four lucky numbers (from draw 6391, 2026-12-04):
+  BYD Motor Car, Motor Cycle, Rs. 500,000 and Lakshapathi, side by side in
+  that order, e.g. `18 9 1 8 4 6   2 1 1 8 9 1   4 7 8 8 6 1   2 9 6 9 6`.
+  The car number opens with a two-digit number, kept together.
 * NLB — *Sunday Bonus* (Dhana Nidhanaya, NLB Jaya) and *Promotional No. 1*
   (four digits) and *No. 2* (three digits) for Suba-dawasak, side by side. These
   are written on the page as text.
@@ -244,23 +287,71 @@ Double-click **`build_exe.bat`** on a machine that already has Python and the
 packages (i.e. one where `setup.bat` has been run). After a few minutes you get:
 
 ```
-dist\LotteryResultsSheet\
+dist\FoX Lottary.exe              <-- carry this one file
+dist\LotteryResultsSheet\         the same program, as a folder
 ```
 
-Copy that **whole folder** to the other computer and double-click
-`LotteryResultsSheet.exe`. Python is not needed there.
+**`dist\FoX Lottary.exe` is the whole program in one file.** Copy it to the other
+computer - anywhere, the Desktop or a USB stick - and double-click it. Nothing is
+installed and Python is not needed there.
+
+How one file opens fast: the first start on a PC unpacks the program once into
+`%LOCALAPPDATA%\FoX Lottary\` (about eight seconds, behind a small "Getting
+ready" window). Every later start only checks a stamp and opens the window, in
+a second or two. PyInstaller's own one-file mode was not used because it unpacks
+all two thousand files again on *every* start. The small program that does the
+unpacking is [tools/launcher/Launcher.cs](tools/launcher/Launcher.cs), compiled by
+[tools/make_portable.py](tools/make_portable.py) with the C# compiler that is
+part of Windows.
+
+A newer `FoX Lottary.exe` replaces the unpacked program by itself and leaves that
+PC's `data\`, `logs\` and `out\` alone. It refuses to do so while an older copy is
+still open.
 
 Worth knowing:
 
-* The folder is around **250 MB** — most of that is the offline text-recognition
-  models used to read the DLB special-number graphics.
+* The file is around **125 MB**, and **270 MB** unpacked — most of that is the
+  offline text-recognition models used to read the DLB special-number graphics.
 * The other PC still needs **Microsoft Edge or Google Chrome**. That is what
   shapes the Sinhala and makes the PDF, and it cannot be bundled. Edge ships
   with Windows 10 and 11, so this is nearly always already true.
-* Keep the folder together — the `.exe` will not run on its own.
-* `config.yaml` sits beside the `.exe` and can still be edited in Notepad.
-* For the daily schedule on that PC, use `install_schedule_exe.ps1`, which is
-  copied into the folder alongside the program.
+* On that PC, `config.yaml`, the PDFs (`out\`) and `install_schedule_exe.ps1` for
+  the daily schedule are in `%LOCALAPPDATA%\FoX Lottary\`. A newer
+  `FoX Lottary.exe` brings its own `config.yaml`, so make lasting changes in the
+  source and rebuild.
+* The two `.exe` files inside `dist\LotteryResultsSheet\` do not run on their own
+  outside that folder; the single file does.
+
+### Publishing an update
+
+Every copy of FoX Lottary can update itself from GitHub releases:
+
+1. Raise `VERSION` in [lotto/version.py](lotto/version.py) (a date, `2026.12.10`;
+   a second build that day is `2026.12.10.2`).
+2. Run `build_exe.bat`.
+3. Run `python tools\make_release.py`. It puts `FoX-Lottary.exe` and its
+   SHA-256 in `dist\release\` and prints the `gh release create` command that
+   publishes them under the tag `v<version>`.
+
+The app finds the release through `updates: repo` in `config.yaml`. **The
+releases have to be visible without signing in** — a public repository, or a
+small public one kept only for releases — because a password inside a program
+that is handed around is not a secret. While no public release exists, *Check
+for updates* says *"No published version was found on GitHub."*
+
+Before anything downloaded is started it must have come over https from GitHub,
+be the size the release says, match the SHA-256 GitHub records for it (or the
+published `.sha256` file), and be a Windows program; otherwise it is deleted
+and the reason shown. The new file then waits for the window to close
+(`--after`), replaces the program in `%LOCALAPPDATA%\FoX Lottary\` keeping
+`data\`, `logs\` and `out\`, and opens the window again. An older
+`FoX Lottary.exe` double-clicked afterwards opens the newer program instead of
+putting itself back.
+
+The file is not code-signed, so Windows SmartScreen may warn on first start and
+an antivirus may be suspicious of a program that unpacks another (Bitdefender
+quarantined some of the tiny test builds in `tests\test_launcher.py`; the real
+125 MB file has run without trouble). A code-signing certificate is the cure.
 
 Rebuild whenever the code changes; the build script clears the previous
 `build\` and `dist\` folders first, because PyInstaller wipes its own output
@@ -276,6 +367,8 @@ pictures that get copied in afterwards.
 | *"special number could not be read"* | When double-clicked, the program opens the picture and asks you to type the number. After a scheduled run, type it in with `run.bat fix <lottery> bonus <digits> --date <date>`. |
 | *"Unrecognised zodiac sign 'x.png'"* | DLB used a new picture name; add it to `_ALIASES` in `lotto\zodiac.py`. |
 | *"was not found on the … website"* | The site renamed a lottery; update its `match` in `config.yaml`. |
+| *"… sent a page FoX Lottary does not recognise"* | Often a passing fault on the site (a maintenance page, the bot check). Try again in a few minutes. |
+| *"… has changed how its results page is laid out"* | Still not recognised an hour later: the reader needs fixing. The page is saved in `logs\pages\`; copy it into `tests\fixtures\` and work from there. |
 | *"No Microsoft Edge or Google Chrome"* | Install one, or set `LOTTO_BROWSER` to the browser's .exe. |
 
 To check the app still understands both sites after a redesign:
@@ -297,6 +390,7 @@ run.bat / setup.bat      what you double-click
 install_schedule.ps1     sets up the daily Windows task
 lotto\
   fetcher.py             downloads both sites (clears the nlb.lk bot check)
+  sitewatch.py           tells a changed site from one that did not answer
   nlb.py, dlb.py         read the results out of each page
   soup.py                picks an HTML parser that can cope with dlb.lk
   zodiac.py              the twelve signs and their Sinhala names
@@ -307,7 +401,14 @@ lotto\
   render.py              lays out the sheet
   pdf.py                 turns it into a PDF using Edge or Chrome
   store.py               archive and manual corrections
+  history.py             searching the saved sheets
+  updater.py, version.py finding and checking a newer version
+  session.py             what the console and the window share
+  gui*.py, theme.py      the FoX Lottary window
   cli.py                 the commands
+tools\
+  launcher\Launcher.cs   the one-file FoX Lottary.exe (unpack once, update, --after)
+  make_portable.py       builds it; make_release.py readies a release
 tests\                   offline checks against saved pages
 data\archive\            every sheet collected, as JSON
 data\overrides\          values you typed in by hand

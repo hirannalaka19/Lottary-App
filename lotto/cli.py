@@ -13,16 +13,20 @@ import argparse
 import logging
 import re
 import sys
-import time
 from collections.abc import Sequence
-from datetime import date, datetime, timedelta
-from pathlib import Path
-from zoneinfo import ZoneInfo
+from datetime import date, timedelta
 
-from . import build, config, pdf, render, store, validate
+from . import build, config, render, session, sitewatch, store, validate
 from .models import Sheet
 
 from .paths import LOG_DIR, ensure_folders
+
+# Shared with the window (gui.py), so the two front ends follow one set of rules.
+from .session import describe as _describe
+from .session import plain_digits as _plain_digits
+from .session import today as _today
+from .session import unread_specials as _unread_specials
+from .session import write_outputs as _write_outputs
 
 
 def _setup_output(verbose: bool) -> None:
@@ -47,21 +51,6 @@ def _setup_output(verbose: bool) -> None:
     )
     for noisy in ("urllib3", "PIL", "requests"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
-
-
-def _today(cfg: config.Config) -> date:
-    """Today in Sri Lanka, regardless of the clock on this machine."""
-    try:
-        return datetime.now(ZoneInfo(cfg.timezone)).date()
-    except Exception:  # noqa: BLE001 - missing tz database
-        return date.today()
-
-
-def _describe(day: date) -> str:
-    """'2026-08-24  සඳුදා' - the plain date next to its Sinhala day name."""
-    from .render import SI_WEEKDAYS
-
-    return "{}  {}".format(day.isoformat(), SI_WEEKDAYS[day.weekday()])
 
 
 def _choose_date(cfg: config.Config) -> date:
@@ -137,15 +126,9 @@ def _print_table(sheet: Sheet, cfg: config.Config) -> None:
         line = "  {:<24} {:>6}  {:<34} {}".format(d.name_si, d.draw_no, nums, extra)
         print(line)
         if d.bonus:
-            groups = d.bonus_parts
-            if sum(groups) != len(d.bonus):
-                rule = (specs.get(d.key, {}).get("expect") or {}).get("bonus", 0)
-                groups, _ = validate._expected_bonus(rule)
-            parts = validate.bonus_groups(d.bonus, groups)
-            labels = render.bonus_labels(specs.get(d.key, {}), parts)
             shown = "   ".join(
-                ("{} - ".format(label) if label else "") + " ".join(part)
-                for part, label in zip(parts, labels)
+                ("{} - ".format(label) if label else "") + " ".join(items)
+                for label, items in render.bonus_numbers(d, specs.get(d.key, {}))
             )
             print("  {:<24} {:>6}  {:<34} ({})".format("", "", shown, d.bonus_source))
     print()
@@ -178,21 +161,6 @@ def _report(report, force: bool) -> bool:
     return False
 
 
-def _write_outputs(sheet: Sheet, cfg: config.Config, warnings, make_pdf: bool) -> Path | None:
-    out_dir = cfg.output_dir
-    out_dir.mkdir(parents=True, exist_ok=True)
-    stem = "lottery-results-{}".format(sheet.draw_date.isoformat())
-
-    html_path = out_dir / (stem + ".html")
-    html_path.write_text(render.render(sheet, cfg, warnings=warnings), encoding="utf-8")
-    logging.info("wrote %s", html_path)
-
-    if not make_pdf:
-        return None
-    pdf_path = pdf.html_to_pdf(html_path, out_dir / (stem + ".pdf"))
-    return pdf_path
-
-
 def _can_ask(args) -> bool:
     """May we stop and ask the person at the keyboard?
 
@@ -204,27 +172,6 @@ def _can_ask(args) -> bool:
     that is what keeps them quiet.
     """
     return bool(getattr(args, "ask", False)) and bool(sys.stdin) and sys.stdin.isatty()
-
-
-def _unread_specials(sheet: Sheet) -> tuple[list, list]:
-    """Split the draws whose special-number graphic could not be read into
-    those worth asking about and those that must not be typed from.
-
-    The second kind is a graphic the reader could read but which names a
-    different draw or day - the site has linked the wrong picture.  Opening
-    it and inviting the operator to copy its digits would print the wrong
-    draw's number, so it is left blocked and explained instead.
-    """
-    unread = [d for d in sheet.draws if d.bonus_image and not d.bonus]
-    askable = [d for d in unread if not d.bonus_mismatch]
-    wrong_picture = [d for d in unread if d.bonus_mismatch]
-    return askable, wrong_picture
-
-
-def _plain_digits(text: str) -> bool:
-    """Only 0-9.  str.isdigit() also accepts other scripts' digits and the
-    full-width ones, and those would be printed as typed."""
-    return bool(text) and all(c in "0123456789" for c in text)
 
 
 def _ask_special(draw, wants: int | Sequence[int], target: date) -> str | None:
@@ -372,29 +319,13 @@ def cmd_run(args, cfg: config.Config) -> int:
     attempts = int(cfg.retry.get("attempts", 1)) if args.wait else 1
     wait = int(cfg.retry.get("wait_seconds", 120))
 
-    sheet = report = None
-    site_dates = draws = scraped = None
-    not_published = False
-    for attempt in range(1, attempts + 1):
-        site_dates, draws, scraped = build.scrape(
-            cfg, target, double_check=not args.no_double_check
-        )
-        sheet, report = build.assemble(
-            cfg, target, site_dates, draws, scraped, read_special=not args.no_ocr
-        )
-        not_published = any(
-            "not published yet" in e or "has not updated yet" in e for e in report.errors
-        )
-        if not not_published or attempt == attempts:
-            break
-        logging.info(
-            "results for %s are not up yet (attempt %d/%d); waiting %ds",
-            target.isoformat(),
-            attempt,
-            attempts,
-            wait,
-        )
-        time.sleep(wait)
+    fetched = session.fetch_until_published(
+        cfg, target, attempts=attempts, wait=wait,
+        double_check=not args.no_double_check, read_special=not args.no_ocr,
+    )
+    sheet, report = fetched.sheet, fetched.report
+    site_dates, draws, scraped = fetched.site_dates, fetched.draws, fetched.scraped
+    not_published = fetched.not_published
 
     _print_table(sheet, cfg)
 
@@ -565,6 +496,11 @@ def main(argv=None) -> int:
     except KeyboardInterrupt:
         logging.warning("stopped")
         return 130
+    except sitewatch.SiteChanged as exc:
+        # Said in words, without the "run again with -v" advice: running
+        # again will not help when a site has rebuilt its page.
+        logging.error("%s", exc)
+        return 1
     except Exception as exc:  # noqa: BLE001
         logging.error("%s: %s", type(exc).__name__, exc)
         if args.verbose:

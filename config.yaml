@@ -18,6 +18,15 @@ retry:
   attempts: 60          # 60 x 2 minutes = keeps trying for 2 hours
   wait_seconds: 120
 
+# Where FoX Lottary looks for a newer version of itself: the GitHub
+# repository whose published releases carry FoX-Lottary.exe (made by
+# tools/make_release.py).  The releases must be public for the app to see
+# them.  check_on_start: false stops the quiet check made when the window
+# opens; "Check for updates" in the window still works.
+updates:
+  repo: "hirannalaka19/Lottary-App"
+  check_on_start: true
+
 # Print layout (millimetres unless noted).
 layout:
   page: A4
@@ -88,15 +97,21 @@ layout:
 #                            number of five digits, "6+5" = two numbers of six
 #                            and five digits printed side by side (Waasi),
 #                            "optional:" in front = only on some days
+#   bonus_lead : for each small number, how many of its first digits are
+#             printed together as one number (Mahajana Sampatha's "18")
 #   right   : order of the right-hand column -> "letter super" or "super letter"
 # ---------------------------------------------------------------------
 lotteries:
+  # From draw 6391 (2026-12-04) four lucky numbers underneath, in the site's
+  # order: BYD Motor Car (7 digits - a two-digit number, then five), Motor
+  # Cycle (6), Rs. 500,000 (6) and Lakshapathi (5).  All four or none.
   - key: mahajana_sampatha
     source: NLB
     match: "Mahajana Sampatha"
     name_si: "මහජන සම්පත"
     pad: 1
-    expect: { tiers: [6], letter: true, bonus: 0 }
+    expect: { tiers: [6], letter: true, bonus: "optional:7+6+6+5" }
+    bonus_lead: [2, 0, 0, 0]       # the car number's first two digits print as one: 18 9 1 8 4 6
 
   - key: govisetha
     source: NLB

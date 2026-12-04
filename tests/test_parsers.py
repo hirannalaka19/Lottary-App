@@ -290,6 +290,62 @@ def test_suba_dawasak_has_two_promotional_numbers() -> None:
     check("suba: an archived single number reprints whole", small(old), ["9255"])
 
 
+def test_mahajana_sampatha_has_four_lucky_numbers() -> None:
+    """From draw 6391 (2026-12-04) Mahajana Sampatha carries four numbers
+    underneath: BYD Motor Car (a two-digit number, then five digits), Motor
+    Cycle (6), Rs. 500,000 (6) and Lakshapathi (5).  All four print, in the
+    site's order, and the car's two-digit number stays together."""
+    import re as _re
+    from lotto import build, render
+    from lotto.models import Draw
+
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "mahajana_sampatha"][0]
+    html = (FIXTURES / "nlb-2026-12-04.html").read_text(encoding="utf-8")
+    day, rows = nlb.parse(html)
+    check("nlb 2026-12-04: draw date", day, "2026-12-04")
+    row = build._match({"NLB": rows}, [spec])["mahajana_sampatha"]
+    groups, _ = validate._expected_bonus(spec["expect"]["bonus"])
+    build._keep_groups(row, groups)
+    check("mahajana: draw no, numbers, letter", (row.draw_no, row.tiers, row.letter),
+          ("6391", [["4", "2", "3", "3", "2", "9"]], "P"))
+    check("mahajana: all four numbers kept", ("".join(row.bonus), row.bonus_parts),
+          ("189184621189147886129696", [7, 6, 6, 5]))
+    check("mahajana: every stored value is one digit", {len(d) for d in row.bonus}, {1})
+    report = validate.check_draw(row, spec)
+    check("mahajana: no complaint about the row", report.errors + report.warnings, [])
+
+    shown = render.bonus_numbers(row, spec)
+    check("mahajana: shown as four numbers, the 18 kept whole", [items for _, items in shown],
+          [["18", "9", "1", "8", "4", "6"], list("211891"), list("478861"), list("29696")])
+    cell = render._numbers_cell(row, cfg, spec)
+    line = _re.search(r'<div class="bonus"[^>]*>(.*?)</div>', cell).group(1)
+    check("mahajana: printed in that shape",
+          [_re.findall(r'class="b">(\d+)<', n) for n in line.split('<span class="bgap"></span>')],
+          [items for _, items in shown])
+
+    # A single-digit car number is padded, so the count never changes.
+    low = html.replace('class="Number-2 Square Red b18">18<', 'class="Number-2 Square Red b5">5<')
+    _, rows = nlb.parse(low)
+    check("mahajana: a one-digit car number is padded to two",
+          "".join(rows["Mahajana Sampatha"].bonus)[:7], "0591846")
+
+    def ok(digits: str, parts: list) -> bool:
+        d = Draw(key="mahajana_sampatha", source="NLB", draw_no="6392", letter="P",
+                 tiers=[["4", "2", "3", "3", "2", "9"]], bonus=list(digits), bonus_parts=parts,
+                 bonus_source="html" if digits else None)
+        return validate.check_draw(d, spec).ok
+
+    check("mahajana: an ordinary draw with none prints", ok("", []), True)
+    check("mahajana: one number missing is refused", ok("1891846211891478861", [7, 6, 6]), False)
+
+    # The lead only applies where the rule says so, and never swallows a number.
+    check("lead: other lotteries unaffected",
+          render.bonus_numbers(Draw(key="x", source="NLB", bonus=list("1754754"),
+                                    bonus_parts=[4, 3]), {}),
+          [("", list("1754")), ("", list("754"))])
+
+
 def test_config_covers_both_sites() -> None:
     cfg = load()
     check("config: number of rows on the sheet", len(cfg.lotteries), 18)
@@ -1321,6 +1377,7 @@ def main() -> int:
         test_ayubo_without_its_small_numbers,
         test_prize_labels_go_in_front_of_their_numbers,
         test_suba_dawasak_has_two_promotional_numbers,
+        test_mahajana_sampatha_has_four_lucky_numbers,
         test_config_covers_both_sites,
         test_zodiac_names,
         test_bonus_rule_reads_one_or_several_numbers,

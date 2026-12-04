@@ -43,6 +43,11 @@ class DlbParseError(RuntimeError):
     pass
 
 
+class DlbMixedDates(DlbParseError):
+    """Part of the page shows one day and part another: the site is half way
+    through updating.  Not a sign that its layout has changed."""
+
+
 def _text(node) -> str:
     return re.sub(r"\s+", " ", node.get_text(" ", strip=True)).strip()
 
@@ -171,6 +176,6 @@ def parse(html: str) -> tuple[str, dict[str, Draw]]:
 
     if len(dates) > 1:
         # Mixed dates mean part of the page is stale; refuse to guess.
-        raise DlbParseError(f"dlb.lk is showing more than one draw date: {sorted(dates)}")
+        raise DlbMixedDates(f"dlb.lk is showing more than one draw date: {sorted(dates)}")
 
     return dates.pop(), out

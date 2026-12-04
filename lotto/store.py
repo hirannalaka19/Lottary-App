@@ -47,13 +47,22 @@ def load_sheet(day: date) -> Sheet | None:
     p = _path(ARCHIVE_DIR, day)
     if not p.exists():
         return None
+    return read_sheet(p)
+
+
+def read_sheet(p: Path) -> Sheet:
+    """One archived sheet from its file.  A file that cannot be read raises
+    OSError; one that is damaged, of whatever shape, raises ValueError."""
     raw = json.loads(p.read_text(encoding="utf-8"))
-    return Sheet(
-        draw_date=date.fromisoformat(raw["draw_date"]),
-        sheet_code=raw.get("sheet_code", ""),
-        draws=[Draw.from_dict(d) for d in raw.get("draws", [])],
-        generated_at=raw.get("generated_at", ""),
-    )
+    try:
+        return Sheet(
+            draw_date=date.fromisoformat(raw["draw_date"]),
+            sheet_code=raw.get("sheet_code", ""),
+            draws=[Draw.from_dict(d) for d in raw.get("draws", [])],
+            generated_at=raw.get("generated_at", ""),
+        )
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("{} is damaged: {}".format(p, exc)) from exc
 
 
 def previous_draw_numbers(day: date, lookback: int = 10) -> dict[str, tuple[str, date]]:

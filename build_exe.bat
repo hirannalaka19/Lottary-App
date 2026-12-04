@@ -6,7 +6,8 @@ REM
 REM  Run this on a machine that DOES have Python and the packages
 REM  (i.e. one where setup.bat has already been run).
 REM
-REM  The finished program appears in:  dist\LotteryResultsSheet\
+REM  The finished program is ONE file:  dist\FoX Lottary.exe
+REM  (and, as a folder, dist\LotteryResultsSheet\)
 REM ====================================================================
 setlocal
 cd /d "%~dp0"
@@ -52,12 +53,18 @@ REM The scheduled-run installer looks for the .exe in its own folder and
 REM stops if it is not there, so it has to travel with it.
 copy /y "install_schedule_exe.ps1" "dist\LotteryResultsSheet\" >nul 2>&1
 
+REM One file to carry to another PC: double-click it, nothing to install.
+echo.
+echo  Packing everything into one file...
+%PY% tools\make_portable.py
+if errorlevel 1 goto :failed
+
 echo.
 echo  ==================================================================
-echo   Done.  dist\LotteryResultsSheet\
+echo   Done.  dist\FoX Lottary.exe
 echo.
-echo   Copy that whole folder to the other PC and double-click
-echo   LotteryResultsSheet.exe. Python is not needed there.
+echo   Copy that one file to the other PC and double-click it.
+echo   Python is not needed there.
 echo   Microsoft Edge or Google Chrome IS needed there.
 echo  ==================================================================
 echo.
