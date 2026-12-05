@@ -1,4 +1,58 @@
-# Daily Lottery Results Sheet — NLB + DLB
+<p align="center">
+  <img src="docs/images/banner.png" alt="FoX Lottary - Sri Lanka's NLB and DLB lottery results, checked and printed on one A4 sheet" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/hirannalaka19/Lottary-App/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/hirannalaka19/Lottary-App?label=release&color=F26B1D"></a>
+  <a href="https://github.com/hirannalaka19/Lottary-App/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/hirannalaka19/Lottary-App/total?color=F26B1D"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-15171C?logo=windows">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-15171C?logo=python&logoColor=white">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hirannalaka19/Lottary-App?color=15171C"></a>
+</p>
+
+<p align="center">
+  <b>FoX Lottary</b> collects the day's Sri Lanka lottery results from <b>nlb.lk</b> and <b>dlb.lk</b>,<br>
+  checks every number, and prints them on one A4 sheet in Sinhala, ready to hand out.
+</p>
+
+<p align="center">
+  <a href="https://github.com/hirannalaka19/Lottary-App/releases/latest/download/FoX-Lottary.exe"><img alt="Download FoX Lottary for Windows" src="https://img.shields.io/badge/Download-FoX--Lottary.exe-F26B1D?style=for-the-badge&logo=windows&logoColor=white"></a>
+</p>
+
+## Screenshots
+
+| Light | Dark |
+|:---:|:---:|
+| <img src="docs/images/window-light.png" alt="The FoX Lottary window showing the day's results" width="420"> | <img src="docs/images/window-dark.png" alt="The same window in dark mode" width="420"> |
+| **History** - search every saved day for numbers | **The printed sheet** - A4, all 18 lotteries |
+| <img src="docs/images/history.png" alt="The History tab finding the days on which 12 and 34 came up together" width="420"> | <img src="docs/images/sheet.png" alt="The A4 results sheet as printed" width="300"> |
+
+## Features
+
+- **All 18 draws on one sheet.** Every NLB and DLB lottery for the day, with draw
+  numbers, letters, zodiac signs and the special numbers, on one clear page.
+- **Never prints a wrong sheet.** Both sites are read twice and must agree; the
+  date, the draw number and the shape of every row are checked, and anything
+  doubtful stops the sheet with a plain message saying why.
+- **Reads the special numbers from pictures.** DLB publishes some numbers only as
+  graphics; they are read offline, and asked for by hand when unsure.
+- **History and search.** Every day it makes is kept; find when numbers last came up.
+- **One file, no install.** Download `FoX-Lottary.exe` and double-click it. No
+  Python needed.
+- **Updates itself.** It looks for a new version every time it opens, and checks
+  each download before installing it.
+- **Says when a website changes.** If nlb.lk or dlb.lk rebuilds its page, it says
+  so plainly and keeps a copy of the page for the fix.
+
+### Requirements
+
+Windows 10 or 11, and Microsoft Edge or Google Chrome (Edge comes with Windows).
+The file is not code-signed, so Windows SmartScreen may ask you to confirm the
+first start: **More info → Run anyway**.
+
+---
+
+## Daily Lottery Results Sheet - the full guide
 
 Collects every day's Sri Lanka lottery results from **nlb.lk** and **dlb.lk**,
 combines them into one page and writes a print-ready A4 PDF in the same layout
@@ -422,3 +476,24 @@ signs are stored after their consonant but printed before it. Ordinary Python
 PDF libraries do not do this and would print the letters in the wrong order.
 Edge and Chrome shape the text correctly, so the sheet is laid out as HTML and
 printed through the browser already on the machine.
+
+
+---
+
+## Disclaimer
+
+FoX Lottary is an independent project. It is **not affiliated with, endorsed by
+or connected to the National Lotteries Board (NLB) or the Development Lotteries
+Board (DLB)** of Sri Lanka. The results it prints are read from their public
+websites, nlb.lk and dlb.lk, and belong to them. Despite its checks it can be
+wrong: always confirm a winning ticket against the official results before paying
+out or claiming a prize.
+
+## License
+
+Released under the [MIT License](LICENSE) - free to use, change and share, with
+the copyright notice kept. Copyright © 2026 Hiran Nalaka.
+
+The packaged `FoX-Lottary.exe` also contains open-source libraries (Python,
+customtkinter, Requests, Beautiful Soup, lxml, PyYAML, RapidOCR, ONNX Runtime,
+Pillow, NumPy and others), each under its own license.

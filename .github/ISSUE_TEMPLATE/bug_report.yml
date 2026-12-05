@@ -1,0 +1,39 @@
+name: Something went wrong
+description: A wrong number, a sheet that would not print, or a message you did not expect
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Please do not attach anything with personal details in it.
+  - type: input
+    id: date
+    attributes:
+      label: Draw date
+      description: The day you were getting results for.
+      placeholder: 2026-12-04
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FoX Lottary version
+      description: Shown at the bottom left of the window.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what the app showed or printed instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The day's log from the logs folder (%LOCALAPPDATA%\FoX Lottary\logs). If the message said a
+        website has changed, also attach the page it saved in logs\pages.
+      render: text
