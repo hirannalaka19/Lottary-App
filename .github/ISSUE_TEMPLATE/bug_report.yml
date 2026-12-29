@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: FoX Lottary version
-      description: Shown at the bottom left of the window.
+      description: Shown at the top left of the window, under the name (at the bottom left before 1.0.3).
       placeholder: 1.0.0
     validations:
       required: true

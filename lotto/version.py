@@ -8,4 +8,4 @@ never put an older program back.  Plain numbers: a fix raises the last one
 The very first builds were numbered by date (2026.12.05); every plain number
 counts as newer than those.
 """
-VERSION = "1.0.2"
+VERSION = "1.0.3"

@@ -428,6 +428,8 @@ def test_window_parts(scratch: Path) -> None:
     app.withdraw()
     try:
         app.update()
+        check("window: the version is shown under the name", app._version.cget("text"),
+              "Version {}".format(VERSION))
         app._show_tab("History")
         app.update()
         check("history tab: lists the saved days",

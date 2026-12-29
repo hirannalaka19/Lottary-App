@@ -155,6 +155,10 @@ class App(ctk.CTk):
                      text_color=theme.TEXT, height=24).pack(anchor="w")
         ctk.CTkLabel(words, text=theme.APP_TAGLINE, font=_ui(12),
                      text_color=theme.MUTED, height=16).pack(anchor="w")
+        # At the top, where it is seen even when the window's foot is off the screen.
+        self._version = ctk.CTkLabel(words, text="Version {}".format(VERSION),
+                                     font=_ui(13, "bold"), text_color=theme.ACCENT, height=18)
+        self._version.pack(anchor="w")
         return brand
 
     def _build_day_card(self, parent) -> ctk.CTkFrame:
@@ -190,8 +194,6 @@ class App(ctk.CTk):
         )
         self._mode.grid(row=0, column=1, sticky="e")
         self._name_mode_button()
-        ctk.CTkLabel(foot, text="Version {}".format(VERSION), font=_ui(12),
-                     text_color=theme.MUTED).grid(row=1, column=0, sticky="w")
         ctk.CTkButton(
             foot, text="Check for updates", command=lambda: self._updates.check(asked=True),
             width=120, height=26, corner_radius=8, font=_ui(12), fg_color="transparent",

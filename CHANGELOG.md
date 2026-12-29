@@ -3,6 +3,10 @@
 Each version of FoX Lottary, newest first. Downloads are on the
 [releases page](https://github.com/hirannalaka19/Lottary-App/releases).
 
+## 1.0.3 - 2026-12-29
+
+- The version you have is shown at the top left, under the name.
+
 ## 1.0.2 - 2026-12-29
 
 - Lagna-Waasi's four lucky numbers are printed with their names above them, as

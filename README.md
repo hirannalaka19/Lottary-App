@@ -85,6 +85,7 @@ The app has a window of its own, **FoX Lottary**. In the packaged build it is
   `07 18 K` with a letter — and **Search** finds every draw in which all of them
   came up, newest first, with the numbers marked; the lottery list narrows it to
   one lottery. It only knows the days this PC made a sheet for.
+* The version you have is shown at the top left, under the name.
 * **Check for updates** (bottom left) looks for a newer version, and the window
   also looks quietly every time it opens. A newer version is offered in a banner;
   nothing is downloaded until **Download and install** is pressed, and the
