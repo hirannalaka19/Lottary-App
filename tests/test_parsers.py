@@ -382,6 +382,22 @@ def test_lagna_waasi_takes_the_place_of_jaya() -> None:
     check("lagna-waasi: the four lucky numbers, the 43 kept whole", [i for _, i in shown],
           [["43", "0", "9", "5", "4", "3"], list("054538"), list("101957"), list("028337")])
 
+    names = ["BYD Motor Car Lucky Number", "iPhone Lucky Number", "Furniture Lucky Number",
+             "Tab Lucky Number"]
+    check("lagna-waasi: each number has the site's name for it", [n for n, _ in shown], names)
+    import re as _re
+    printed = _re.findall(r'<div class="cap"[^>]*>(.*?)</div><div class="capnum">(.*?)</div>',
+                          render._numbers_cell(row, cfg, spec))
+    check("lagna-waasi: each name is printed above its own number",
+          [(n, _re.findall(r'class="b">(\d+)<', d)) for n, d in printed], shown)
+    from dataclasses import replace
+    unnamed = replace(row, bonus_labels=[])
+    check("lagna-waasi: numbers with no names still print",
+          (render._numbers_cell(unnamed, cfg, spec).count('class="b">'),
+           "cap" in render._numbers_cell(unnamed, cfg, spec)), (24, False))
+    check("names too long for the column are made smaller, not cut",
+          render._caption_pt(["x" * 40] * 4, cfg) < render._caption_pt(names, cfg), True)
+
     cell = render._extra_cell(row, spec, cfg)
     check("lagna-waasi: the sign and the number are both printed",
           (zodiac.sinhala("TAURUS") in cell, 'class="supernum">24<' in cell), (True, True))

@@ -93,6 +93,8 @@ def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
     out = '<div class="tier" style="--gap:{}em">{}</div>'.format(gap, body)
     if draw.bonus:
         shown = bonus_numbers(draw, spec)
+        if has_captions(spec, shown):
+            return _captioned_cell(body, gap, shown, cfg)
         labels = [label for label, _ in shown]
         parts = ["".join(items) for _, items in shown]
         numbers = [
@@ -105,6 +107,42 @@ def _numbers_cell(draw: Draw, cfg: Config, spec: dict) -> str:
             gap, group_gap, '<span class="bgap"></span>'.join(numbers)
         )
     return out
+
+
+def has_captions(spec: dict, shown: list) -> bool:
+    """Is every small number to be shown under a name of its own?"""
+    return bool(spec.get("bonus_captions")) and all(label for label, _ in shown)
+
+
+_CAPTION_EM = 0.56          # rough width of a bold letter, for fitting the names
+_CAPTION_GAP_MM = 2.5
+_CAPTION_LINE = 1.1
+_CAPTION_TOP_MM = 0.2
+_CAPTIONED_TIER_LINE = 0.95     # digits only, so they can sit tighter than usual
+
+
+def _caption_pt(names: list, cfg: Config) -> float:
+    """Type size for the names: as asked for, or smaller if they would not
+    fit side by side - the cell clips rather than wraps."""
+    want = float(cfg.layout.get("bonus_caption_pt", 5.5))
+    room = _numbers_column_mm(cfg) - max(0, len(names) - 1) * _CAPTION_GAP_MM
+    ems = sum(len(n) for n in names) * _CAPTION_EM
+    return round(min(want, room / (ems * _PT_MM)), 2) if ems else want
+
+
+def _captioned_cell(body: str, gap: float, shown: list, cfg: Config) -> str:
+    """The winning numbers, and under them each small number below its name.
+
+    The lines are set tight so the row is no taller than the others."""
+    blocks = "".join(
+        '<div><div class="cap">{}</div><div class="capnum">{}</div></div>'.format(
+            _esc(label), "".join('<span class="b">{}</span>'.format(_esc(d)) for d in items))
+        for label, items in shown
+    )
+    return (
+        '<div class="tier tight" style="--gap:{}em">{}</div>'
+        '<div class="caps" style="--cap:{}pt">{}</div>'
+    ).format(gap, body, _caption_pt([label for label, _ in shown], cfg), blocks)
 
 
 def bonus_numbers(draw: Draw, spec: dict) -> list[tuple[str, list[str]]]:
@@ -122,6 +160,8 @@ def bonus_numbers(draw: Draw, spec: dict) -> list[tuple[str, list[str]]]:
         groups, _ = validate._expected_bonus((spec.get("expect") or {}).get("bonus", 0))
     parts = validate.bonus_groups(draw.bonus, groups)
     labels = bonus_labels(spec, parts)
+    if spec.get("bonus_captions") and len(draw.bonus_labels) == len(parts):
+        labels = list(draw.bonus_labels)        # the site's own name for each number
     leads = [int(n) for n in (spec.get("bonus_lead") or [])]
     if len(leads) != len(parts):
         leads = [0] * len(parts)
@@ -454,6 +494,11 @@ def _tallest_content_mm(cfg: Config) -> float:
     lay = cfg.layout
     name = (float(lay.get("name_pt", 12)) * 1.3 + float(lay.get("drawno_pt", 9)) * 1.35) * _PT_MM + 0.4
     numbers = (float(lay.get("number_pt", 21)) * 1.15 + float(lay.get("bonus_pt", 9)) * 1.2) * _PT_MM + 0.6
+    if any(s.get("bonus_captions") for s in cfg.lotteries):
+        captioned = (float(lay.get("number_pt", 21)) * _CAPTIONED_TIER_LINE
+                     + float(lay.get("bonus_caption_pt", 5.5)) * _CAPTION_LINE
+                     + float(lay.get("bonus_pt", 9))) * _PT_MM + _CAPTION_TOP_MM
+        numbers = max(numbers, captioned)
     zodiac = float(lay.get("zodiac_name_pt", 11)) * 1.25 * _PT_MM
     if lay.get("show_zodiac_icon", True):
         zodiac += 0.6 + float(lay.get("zodiac_icon_mm", 7))
@@ -572,6 +617,16 @@ td.nums .bonus {{
     margin-top: 0.6mm;
     white-space: nowrap;
 }}
+td.nums .tight {{ line-height: {tight_line}; }}
+td.nums .caps {{
+    display: flex;
+    justify-content: space-between;
+    margin-top: {cap_top}mm;
+    font-weight: 700;
+    white-space: nowrap;
+}}
+td.nums .cap {{ font-size: var(--cap); line-height: {cap_line}; }}
+td.nums .capnum {{ --bg: 0.28em; font-size: {bonus_pt}pt; line-height: 1; }}
 td.nums .b {{ display: inline-block; margin: 0 var(--bg, {bonus_gap}em); }}
 td.nums .blab {{ display: inline-block; margin-right: 0.3em; }}
 td.nums .bgap {{ display: inline-block; width: var(--bgg, {bonus_group_gap}em); }}
@@ -642,6 +697,9 @@ td.extra .zpair {{
         extra_pt=lay.get("extra_pt", 24),
         zname_pt=lay.get("zodiac_name_pt", 11),
         zicon=lay.get("zodiac_icon_mm", 7),
+        tight_line=_CAPTIONED_TIER_LINE,
+        cap_top=_CAPTION_TOP_MM,
+        cap_line=_CAPTION_LINE,
         bonus_gap=lay.get("bonus_gap_em", 0.55),
         bonus_group_gap=lay.get("bonus_group_gap_em", 2.2),
         header_pt=lay.get("header_date_pt", 15),

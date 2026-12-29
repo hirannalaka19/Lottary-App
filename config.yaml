@@ -48,6 +48,7 @@ layout:
   number_gap_em: 0.70       # space either side of each number - raise for wider gaps
   number_gap_min_em: 0.16   # long rows (Ada Sampatha, Jaya Sampatha) squeeze to this
   bonus_pt: 7.5
+  bonus_caption_pt: 5.5     # the names above small numbers (Lagna-Waasi)
   bonus_gap_em: 0.55        # space either side of the small bonus digits
   bonus_group_gap_em: 2.2   # space between two small numbers on one line (Waasi)
   extra_pt: 20
@@ -99,6 +100,7 @@ layout:
 #                            "optional:" in front = only on some days
 #   bonus_lead : for each small number, how many of its first digits are
 #             printed together as one number (Mahajana Sampatha's "18")
+#   bonus_captions : true prints the website's own name above each small number
 #   right   : order of the right-hand column -> "letter super" or "super letter"
 # ---------------------------------------------------------------------
 lotteries:
@@ -154,6 +156,7 @@ lotteries:
     pad: 2
     expect: { tiers: [2], zodiac: true, super_number: true, bonus: "optional:7+6+6+6" }
     bonus_lead: [2, 0, 0, 0]
+    bonus_captions: true           # each one under the name nlb.lk gives it
 
   - key: ada_sampatha
     source: NLB

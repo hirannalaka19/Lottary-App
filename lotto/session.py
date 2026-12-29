@@ -247,6 +247,7 @@ class Row:
     extras: tuple[tuple[str, str], ...]     # ("letter" | "super" | "zodiac", text), in print order
     small: tuple[tuple[str, tuple[str, ...]], ...] = field(default=())   # (prize label, items)
     small_from: str = ""                    # "html", "image" or "manual"
+    small_named: bool = False               # each small number is shown with its name
 
 
 _SMALL_PER_LINE = 2
@@ -288,5 +289,6 @@ def table_rows(sheet: Sheet, cfg: config.Config) -> list[Row]:
             extras=tuple(extras),
             small=tuple((label, tuple(items)) for label, items in small),
             small_from=draw.bonus_source or "",
+            small_named=bool(small) and render.has_captions(spec, small),
         ))
     return rows

@@ -416,6 +416,9 @@ class App(ctk.CTk):
     def _add_small(self, parent, row: session.Row) -> None:
         small = ctk.CTkFrame(parent, fg_color="transparent")
         small.pack(anchor="w")
+        if row.small_named:
+            self._add_named(small, row)
+            return
         lines = session.small_lines(row)
         text = "\n".join(
             "          ".join(
@@ -429,6 +432,17 @@ class App(ctk.CTk):
         if row.small_from == "manual":
             ctk.CTkLabel(small, text="typed in by hand", font=_ui(11), height=16,
                          text_color=theme.ACCENT).pack(side="left", padx=(12, 0))
+
+    def _add_named(self, parent, row: session.Row) -> None:
+        """Each small number on a line of its own, after its name."""
+        for at, (label, items) in enumerate(row.small):
+            ctk.CTkLabel(parent, text=label, font=_ui(12), text_color=theme.MUTED, height=17,
+                         anchor="w").grid(row=at, column=0, sticky="w", padx=(0, 14))
+            ctk.CTkLabel(parent, text="  ".join(items), font=_ui(12, "bold"), height=17,
+                         text_color=theme.TEXT, anchor="w").grid(row=at, column=1, sticky="w")
+        if row.small_from == "manual":
+            ctk.CTkLabel(parent, text="typed in by hand", font=_ui(11), height=16,
+                         text_color=theme.ACCENT).grid(row=len(row.small), column=0, sticky="w")
 
     def _extra_chip(self, parent, kind: str, text: str) -> ctk.CTkLabel:
         if kind == "zodiac":

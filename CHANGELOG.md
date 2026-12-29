@@ -3,6 +3,11 @@
 Each version of FoX Lottary, newest first. Downloads are on the
 [releases page](https://github.com/hirannalaka19/Lottary-App/releases).
 
+## 1.0.2 - 2026-12-29
+
+- Lagna-Waasi's four lucky numbers are printed with their names above them, as
+  on nlb.lk: BYD Motor Car, iPhone, Furniture and Tab Lucky Number.
+
 ## 1.0.1 - 2026-12-29
 
 - Lagna-Waasi takes NLB Jaya's row: its sign, two numbers, the separate number

@@ -181,8 +181,8 @@ two winning numbers.
   that order, e.g. `18 9 1 8 4 6   2 1 1 8 9 1   4 7 8 8 6 1   2 9 6 9 6`.
   The car number opens with a two-digit number, kept together.
 * NLB — Lagna-Waasi's four lucky numbers (from its first draw, 2026-12-29):
-  BYD Motor Car, iPhone, Furniture and Tab, in that order, the car number again
-  opening with a two-digit number.
+  BYD Motor Car, iPhone, Furniture and Tab, each under the name nlb.lk gives it,
+  the car number again opening with a two-digit number.
 * NLB — *Sunday Bonus* (Dhana Nidhanaya) and *Promotional No. 1*
   (four digits) and *No. 2* (three digits) for Suba-dawasak, side by side. These
   are written on the page as text.

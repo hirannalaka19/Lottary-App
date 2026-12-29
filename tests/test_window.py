@@ -94,7 +94,11 @@ def test_rows_match_the_sheet() -> None:
     check("rows: Lagna-Waasi is the sign, then its separate number",
           (shown["lagna_waasi"].tiers, shown["lagna_waasi"].extras),
           ((("20", "39"),), (("zodiac", "වෘෂභ"), ("super", "24"))))
-    check("rows: Lagna-Waasi's small numbers take two lines beside its sign and number",
+    check("rows: Lagna-Waasi's small numbers carry their names",
+          (shown["lagna_waasi"].small_named, [n for n, _ in shown["lagna_waasi"].small][:2]),
+          (True, ["BYD Motor Car Lucky Number", "iPhone Lucky Number"]))
+    check("rows: the others do not", first.small_named, False)
+    check("rows: without names they take two lines beside the sign and number",
           [len(line) for line in session.small_lines(shown["lagna_waasi"])], [2, 2])
     check("rows: ... and none is lost",
           sum(session.small_lines(shown["lagna_waasi"]), ()), shown["lagna_waasi"].small)
