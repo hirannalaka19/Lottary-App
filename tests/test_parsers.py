@@ -346,12 +346,80 @@ def test_mahajana_sampatha_has_four_lucky_numbers() -> None:
           [("", list("1754")), ("", list("754"))])
 
 
+def test_lagna_waasi_takes_the_place_of_jaya() -> None:
+    """Lagna-Waasi, new on 2026-12-29 in place of NLB Jaya: a sign, two
+    numbers, a separate "Number" with prizes of its own, and four lucky
+    numbers - BYD Motor Car (a two-digit number, then five digits), iPhone,
+    Furniture and Tab, six digits each.  The separate number is printed
+    beside the sign, never among the two: they are matched differently."""
+    from datetime import date as _date
+    from lotto import build, render
+    from lotto.models import Draw, Sheet
+
+    cfg = load()
+    keys = [s["key"] for s in cfg.lotteries]
+    check("lagna-waasi: in Jaya's row", (keys[5], "nlb_jaya" in keys), ("lagna_waasi", False))
+    spec = cfg.lotteries[5]
+    html = (FIXTURES / "nlb-2026-12-29.html").read_text(encoding="utf-8")
+    day, rows = nlb.parse(html)
+    check("nlb 2026-12-29: draw date", day, "2026-12-29")
+    nlb_specs = [s for s in cfg.lotteries if s["source"] == "NLB"]
+    draws = build._match({"NLB": rows}, nlb_specs)
+    check("nlb 2026-12-29: every NLB row is there", list(draws), [s["key"] for s in nlb_specs])
+    for s in nlb_specs:
+        groups, _ = validate._expected_bonus(s["expect"].get("bonus", 0))
+        build._keep_groups(draws[s["key"]], groups)
+        build._pad(draws[s["key"]], int(s.get("pad", 1)))
+        report = validate.check_draw(draws[s["key"]], s)
+        check("nlb 2026-12-29: no complaint about {}".format(s["key"]),
+              report.errors + report.warnings, [])
+
+    row = draws["lagna_waasi"]
+    check("lagna-waasi: draw, sign, numbers, separate number",
+          (row.draw_no, row.zodiac, row.tiers, row.super_number, row.letter),
+          ("1", "TAURUS", [["20", "39"]], "24", None))
+    shown = render.bonus_numbers(row, spec)
+    check("lagna-waasi: the four lucky numbers, the 43 kept whole", [i for _, i in shown],
+          [["43", "0", "9", "5", "4", "3"], list("054538"), list("101957"), list("028337")])
+
+    cell = render._extra_cell(row, spec, cfg)
+    check("lagna-waasi: the sign and the number are both printed",
+          (zodiac.sinhala("TAURUS") in cell, 'class="supernum">24<' in cell), (True, True))
+    alone = render._extra_cell(draws["handahana"], {}, cfg)
+    check("a sign on its own is printed as before", "supernum" in alone or "zpair" in alone, False)
+
+    def report_for(**changes):
+        good = dict(key="lagna_waasi", source="NLB", draw_no="2", zodiac="LEO",
+                    tiers=[["20", "39"]], super_number="24", bonus=list("4309543054538101957028337"),
+                    bonus_parts=[7, 6, 6, 6], bonus_source="html")
+        return validate.check_draw(Draw(**{**good, **changes}), spec)
+
+    check("lagna-waasi: the separate number may equal one of the two",
+          report_for(super_number="20").ok, True)
+    check("lagna-waasi: a day with no lucky numbers prints",
+          report_for(bonus=[], bonus_parts=[], bonus_source=None).ok, True)
+    check("lagna-waasi: only three lucky numbers is refused",
+          report_for(bonus=list("4309543054538101957"), bonus_parts=[7, 6, 6]).ok, False)
+    check("lagna-waasi: no separate number is refused", report_for(super_number=None).ok, False)
+    check("lagna-waasi: no sign is refused", report_for(zodiac=None).ok, False)
+    check("lagna-waasi: a repeated winning number is refused",
+          report_for(tiers=[["20", "20"]]).ok, False)
+
+    # A sheet saved while Jaya was still drawn reprints with its Jaya row.
+    old = Draw(key="nlb_jaya", source="NLB", name_en="NLB Jaya", name_si="ජය", draw_no="556",
+               tiers=[["2", "0", "4", "4"]], letter="V", bonus=list("2980"), bonus_source="html")
+    page = render.render(Sheet(_date(2026, 8, 23), "SK", [old]), cfg)
+    check("an old Jaya row still prints whole",
+          ("ජය" in page, page.count('class="n">'), page.count('class="b">'),
+           'class="letter">V<' in page), (True, 4, 4, True))
+
+
 def test_config_covers_both_sites() -> None:
     cfg = load()
     check("config: number of rows on the sheet", len(cfg.lotteries), 18)
-    # Ayubo began on 2026-10-12, so the NLB names come from both saved pages.
+    # Ayubo began on 2026-10-12 and Lagna-Waasi took Jaya's place on 2026-12-29.
     nlb_rows: set = set()
-    for name in ("nlb-2026-08-23.html", "nlb-2026-10-12.html"):
+    for name in ("nlb-2026-08-23.html", "nlb-2026-10-12.html", "nlb-2026-12-29.html"):
         _, rows = nlb.parse((FIXTURES / name).read_text(encoding="utf-8"))
         nlb_rows |= set(rows)
     # Waasi began on 2026-10-01, so the DLB names come from both saved pages.
@@ -1378,6 +1446,7 @@ def main() -> int:
         test_prize_labels_go_in_front_of_their_numbers,
         test_suba_dawasak_has_two_promotional_numbers,
         test_mahajana_sampatha_has_four_lucky_numbers,
+        test_lagna_waasi_takes_the_place_of_jaya,
         test_config_covers_both_sites,
         test_zodiac_names,
         test_bonus_rule_reads_one_or_several_numbers,

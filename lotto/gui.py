@@ -60,7 +60,7 @@ class App(ctk.CTk):
 
         self.title(theme.APP_NAME)
         self.geometry("1120x760")
-        self.minsize(1000, 640)
+        self.minsize(1080, 640)      # narrower, and the longest rows lose their last digits
         self._icon = paths.LOGO_DIR / "fox.ico"
         if self._icon.exists():
             self.iconbitmap(str(self._icon))
@@ -416,12 +416,16 @@ class App(ctk.CTk):
     def _add_small(self, parent, row: session.Row) -> None:
         small = ctk.CTkFrame(parent, fg_color="transparent")
         small.pack(anchor="w")
-        text = "          ".join(
-            ("{}  –  ".format(label) if label else "") + "  ".join(items)
-            for label, items in row.small
+        lines = session.small_lines(row)
+        text = "\n".join(
+            "          ".join(
+                ("{}  –  ".format(label) if label else "") + "  ".join(items)
+                for label, items in line
+            )
+            for line in lines
         )
         ctk.CTkLabel(small, text=text, font=_ui(12, "bold"), text_color=theme.TEXT,
-                     height=16, anchor="w").pack(side="left")
+                     height=16 * len(lines), anchor="w", justify="left").pack(side="left")
         if row.small_from == "manual":
             ctk.CTkLabel(small, text="typed in by hand", font=_ui(11), height=16,
                          text_color=theme.ACCENT).pack(side="left", padx=(12, 0))

@@ -253,6 +253,10 @@ namespace FoxLottary
         {
             Directory.CreateDirectory(home);
             RefuseForeignFolder(home);
+            foreach (string file in Directory.GetFiles(home))
+            {
+                ClearReadOnly(file);
+            }
             RefuseWhileOpen(home, patient ? PatienceMs : 0);
             File.WriteAllText(Path.Combine(home, MarkerFile), AppName);
             // The stamp goes first and comes back last, so a start that was
@@ -368,21 +372,26 @@ namespace FoxLottary
             }
         }
 
+        // Something on the PC - a backup, a folder's Properties - can mark the
+        // unpacked program read-only.  Windows will not delete a read-only
+        // file or folder, and a read-only .exe looks like one that is open,
+        // so the mark is taken off everything that is about to be replaced.
+        private static void ClearReadOnly(string path)
+        {
+            FileAttributes now = File.GetAttributes(path);
+            if ((now & FileAttributes.ReadOnly) != 0)
+            {
+                File.SetAttributes(path, now & ~FileAttributes.ReadOnly);
+            }
+        }
+
         private static void ClearOldProgram(string home)
         {
             foreach (string folder in Directory.GetDirectories(home))
             {
-                if (Array.IndexOf(KeptOnThePc, Path.GetFileName(folder).ToLowerInvariant()) >= 0)
+                if (Array.IndexOf(KeptOnThePc, Path.GetFileName(folder).ToLowerInvariant()) < 0)
                 {
-                    continue;
-                }
-                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
-                {
-                    Directory.Delete(folder, false);    // a link: remove the link, never what it points at
-                }
-                else
-                {
-                    Directory.Delete(folder, true);
+                    DeleteFolder(folder);
                 }
             }
             foreach (string file in Directory.GetFiles(home))
@@ -392,6 +401,27 @@ namespace FoxLottary
                     File.Delete(file);
                 }
             }
+        }
+
+        // Item by item, because Directory.Delete(folder, true) stops at a
+        // read-only folder and at a link.  A link is removed, never followed:
+        // what it points at is not ours.
+        private static void DeleteFolder(string folder)
+        {
+            ClearReadOnly(folder);
+            if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) == 0)
+            {
+                foreach (string file in Directory.GetFiles(folder))
+                {
+                    ClearReadOnly(file);
+                    File.Delete(file);
+                }
+                foreach (string inner in Directory.GetDirectories(folder))
+                {
+                    DeleteFolder(inner);
+                }
+            }
+            Directory.Delete(folder, false);
         }
 
         // ---- small helpers -----------------------------------------------

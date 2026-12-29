@@ -10,8 +10,10 @@ appears on the screen and the real install is not touched.
 """
 from __future__ import annotations
 
+import ctypes
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -155,6 +157,38 @@ def test_plain_numbers_follow_dates(bench: Bench) -> None:
     check("... and a date-numbered file never puts itself back", bench.which(), "plain")
 
 
+def _mark_read_only(path: Path) -> None:
+    done = ctypes.windll.kernel32.SetFileAttributesW(
+        str(path), path.stat().st_file_attributes | stat.FILE_ATTRIBUTE_READONLY)
+    check("the read-only mark was set on {}".format(path.name), bool(done), True)
+
+
+def test_replaces_a_program_marked_read_only(bench: Bench) -> None:
+    """Something on a PC - a backup, a folder's Properties - can mark the
+    unpacked program read-only.  Windows will not delete a read-only folder,
+    so on 2026-12-29 an update stopped half way and could never finish."""
+    signs = bench.home / "assets" / "zodiac"
+    signs.mkdir(parents=True)
+    (signs / "LEO.png").write_text("old")
+    outside = bench.base / "someone-elses"
+    outside.mkdir()
+    (outside / "keep.txt").write_text("not ours")
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(signs / "link"), str(outside)],
+                   check=True, capture_output=True)
+    for path in (outside / "keep.txt", signs / "LEO.png", signs, signs.parent,
+                 bench.home / "which.txt", bench.home / "FoX Lottary.exe"):
+        _mark_read_only(path)
+    fixed = bench.build("fixed", "1.0.1", "fixed")
+    check("read-only: the new program started", bench.run(fixed, "--check"), 7)
+    check("read-only: the new program is in place", bench.which(), "fixed")
+    check("read-only: the old folder is gone", signs.exists(), False)
+    check("read-only: what a link pointed at is untouched",
+          ((outside / "keep.txt").exists(),
+           bool((outside / "keep.txt").stat().st_file_attributes & stat.FILE_ATTRIBUTE_READONLY)),
+          (True, True))
+    os.chmod(outside / "keep.txt", stat.S_IWRITE)       # so the scratch folder can be removed
+
+
 def main() -> int:
     if make_portable.compiler() is None:
         print("  skipped: the C# compiler of Windows is not on this PC")
@@ -168,7 +202,8 @@ def main() -> int:
     try:
         bench = Bench(base)
         for test in (test_versions_and_kept_files, test_waits_for_the_old_window,
-                     test_refuses_while_the_program_is_open, test_plain_numbers_follow_dates):
+                     test_refuses_while_the_program_is_open, test_plain_numbers_follow_dates,
+                     test_replaces_a_program_marked_read_only):
             try:
                 test(bench)
                 print("  ran  {}".format(test.__name__))

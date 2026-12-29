@@ -15,6 +15,10 @@ lotteries have at most one; Ayubo has three - "Millionaire Number",
 "Lakshapathi Number" and "Gold Coins" - so every group is kept, in order,
 and the lottery's rule in config.yaml decides how many of them are printed.
 
+Lagna-Waasi draws two numbers and then a separate one with prizes of its own.
+The site titles that one plain "Number", without a count, and it is kept as
+the super number so it can never be taken for one of the two.
+
 The small numbers are kept as single digits.  Mahajana Sampatha's car number
 opens with a two-digit ball ("18", class "Number-2"); that is padded to two
 digits and stored as its two digits, so a "5" cannot shorten the number.
@@ -96,7 +100,9 @@ def _parse_groups(cell: Tag) -> tuple[list[list[str]], list[tuple[str, list[str]
             value = _text(li)
             if title == "Letter":
                 extra["letter"] = value
-            elif title == "Super Number":
+            elif title == "Super Number" or (
+                title == "Number" and not current_label and extra["super_number"] is None
+            ):
                 extra["super_number"] = value
             elif title == "Zodiac":
                 extra["zodiac"] = zodiac.canonical(value)

@@ -142,7 +142,7 @@ Eighteen rows, in this order — nine from NLB, then nine from DLB:
 | 3 | මෙගා පවර් | Mega Power | NLB |
 | 4 | ධන නිධානය | Dhana Nidhanaya | NLB |
 | 5 | හඳහන | Handahana | NLB |
-| 6 | ජය | NLB Jaya | NLB |
+| 6 | ලග්න වාසි | Lagna-Waasi (NLB Jaya until 2026-12-28) | NLB |
 | 7 | අද සම්පත | Ada Sampatha | NLB |
 | 8 | සුභ දවසක් | Suba-dawasak | NLB |
 | 9 | ආයුබෝ | Ayubo | NLB |
@@ -170,7 +170,9 @@ capped at what fits.
 Each row carries the Sinhala name and draw number on the left, the winning
 numbers in the middle, and on the right the English letter, the extra number
 (Mega Power, Kapruka) or the zodiac sign with its picture (Handahana,
-Suba-dawasak, Lagna Wasana).
+Suba-dawasak, Lagna Wasana). Lagna-Waasi has both a sign and an extra number,
+side by side: that number has prizes of its own, so it is kept apart from the
+two winning numbers.
 
 **The small digits** printed under the numbers are the extra draws:
 
@@ -178,7 +180,10 @@ Suba-dawasak, Lagna Wasana).
   BYD Motor Car, Motor Cycle, Rs. 500,000 and Lakshapathi, side by side in
   that order, e.g. `18 9 1 8 4 6   2 1 1 8 9 1   4 7 8 8 6 1   2 9 6 9 6`.
   The car number opens with a two-digit number, kept together.
-* NLB — *Sunday Bonus* (Dhana Nidhanaya, NLB Jaya) and *Promotional No. 1*
+* NLB — Lagna-Waasi's four lucky numbers (from its first draw, 2026-12-29):
+  BYD Motor Car, iPhone, Furniture and Tab, in that order, the car number again
+  opening with a two-digit number.
+* NLB — *Sunday Bonus* (Dhana Nidhanaya) and *Promotional No. 1*
   (four digits) and *No. 2* (three digits) for Suba-dawasak, side by side. These
   are written on the page as text.
 * DLB — the *Super Cash* / *Lucky Chance* special number for Super Ball and

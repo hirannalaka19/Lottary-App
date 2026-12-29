@@ -62,6 +62,9 @@ def test_rows_match_the_sheet() -> None:
     """What the window lists is what the sheet prints, in the same order."""
     cfg = load()
     _, rows = nlb.parse((FIXTURES / "nlb-2026-12-04.html").read_text(encoding="utf-8"))
+    # Lagna-Waasi had not begun yet on that page; its row comes from its first day.
+    _, later = nlb.parse((FIXTURES / "nlb-2026-12-29.html").read_text(encoding="utf-8"))
+    rows["Lagna-Waasi"] = later["Lagna-Waasi"]
     nlb_specs = [s for s in cfg.lotteries if s["source"] == "NLB"]
     draws = build._match({"NLB": rows}, nlb_specs)
     for spec in nlb_specs:
@@ -88,6 +91,15 @@ def test_rows_match_the_sheet() -> None:
           shown["kapruka"].extras, (("super", "32"), ("letter", "K")))
     check("rows: a zodiac sign is named in Sinhala",
           shown["handahana"].extras, (("zodiac", "මීන"),))
+    check("rows: Lagna-Waasi is the sign, then its separate number",
+          (shown["lagna_waasi"].tiers, shown["lagna_waasi"].extras),
+          ((("20", "39"),), (("zodiac", "වෘෂභ"), ("super", "24"))))
+    check("rows: Lagna-Waasi's small numbers take two lines beside its sign and number",
+          [len(line) for line in session.small_lines(shown["lagna_waasi"])], [2, 2])
+    check("rows: ... and none is lost",
+          sum(session.small_lines(shown["lagna_waasi"]), ()), shown["lagna_waasi"].small)
+    check("rows: other small numbers stay on one line",
+          [len(line) for line in session.small_lines(first)], [4])
     check("rows: numbers are padded as printed", shown["dhana_nidhanaya"].tiers[0][0], "01")
     check("rows: no small numbers, none shown", shown["govisetha"].small, ())
 

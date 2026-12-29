@@ -3,6 +3,15 @@
 Each version of FoX Lottary, newest first. Downloads are on the
 [releases page](https://github.com/hirannalaka19/Lottary-App/releases).
 
+## 1.0.1 - 2026-12-29
+
+- Lagna-Waasi takes NLB Jaya's row: its sign, two numbers, the separate number
+  beside the sign, and its four lucky numbers (car, iPhone, furniture, tab).
+  Version 1.0.0 prints nothing from this day on, because Jaya is no longer drawn.
+- Sheets saved while Jaya was drawn still open and reprint with their Jaya row.
+- An update no longer fails when Windows has marked the program's folders read-only.
+- The window can no longer be made so narrow that long rows lose their last digits.
+
 ## 1.0.0 - 2026-12-05
 
 The first release.

@@ -225,7 +225,10 @@ def _extra_gap_for(draw: Draw, cfg: Config) -> float:
 
 
 def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
-    """Right column: the letter, the extra number, or the zodiac sign."""
+    """Right column: the letter, the extra number, or the zodiac sign.
+
+    Lagna-Waasi has a sign and an extra number: they stand side by side.
+    """
     if draw.zodiac:
         name = _esc(zodiac.sinhala(draw.zodiac))
         block = '<div class="zname">{}</div>'.format(name)
@@ -233,6 +236,11 @@ def _extra_cell(draw: Draw, spec: dict, cfg: Config) -> str:
             uri = assets.icon_data_uri(draw.zodiac)
             if uri:
                 block += '<img class="zicon" src="{}" alt="{}">'.format(uri, _esc(draw.zodiac))
+        if draw.super_number:
+            return (
+                '<div class="zpair"><div>{}</div><span class="supernum">{}</span></div>'.format(
+                    block, _esc(draw.super_number))
+            )
         return block
 
     parts = []
@@ -594,6 +602,13 @@ td.extra .zicon {{
     width: auto;
     max-width: 92%;
     object-fit: contain;
+}}
+td.extra .zpair {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8mm;
+    white-space: nowrap;
 }}
 
 /* ---- footer ------------------------------------------------------- */

@@ -25,6 +25,9 @@ from lotto.models import Draw, Sheet                         # noqa: E402
 
 DAY = date(2026, 8, 22)
 
+# On the sheet that day, but no longer drawn, so no longer in config.yaml.
+RETIRED = {"nlb_jaya": {"source": "NLB", "match": "NLB Jaya", "name_si": "ජය"}}
+
 # key, draw no, number rows, letter, super number, zodiac, bonus digits
 DATA = [
     ("mahajana_sampatha",     "6287", [["5", "0", "3", "9", "2", "1"]],       "U", None, None,      ""),
@@ -50,7 +53,7 @@ DATA = [
 
 def main() -> int:
     cfg = config.load()
-    specs = {s["key"]: s for s in cfg.lotteries}
+    specs = {**RETIRED, **{s["key"]: s for s in cfg.lotteries}}
 
     draws = []
     for key, no, tiers, letter, super_no, sign, bonus in DATA:

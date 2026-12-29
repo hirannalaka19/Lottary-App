@@ -142,12 +142,18 @@ lotteries:
     pad: 2
     expect: { tiers: [4], zodiac: true, bonus: 0 }
 
-  - key: nlb_jaya
+  # Took NLB Jaya's place on 2026-12-29 (Jaya's last draw was 683, the day
+  # before).  A sign, two numbers, and a separate number with prizes of its
+  # own, printed beside the sign.  Underneath four lucky numbers, in the
+  # site's order: BYD Motor Car (7 digits - a two-digit number, then five),
+  # iPhone (6), Furniture (6) and Tab (6).  All four or none.
+  - key: lagna_waasi
     source: NLB
-    match: "NLB Jaya"
-    name_si: "ජය"
-    pad: 1
-    expect: { tiers: [4], letter: true, bonus: "optional:4" }
+    match: "Lagna-Waasi"
+    name_si: "ලග්න වාසි"
+    pad: 2
+    expect: { tiers: [2], zodiac: true, super_number: true, bonus: "optional:7+6+6+6" }
+    bonus_lead: [2, 0, 0, 0]
 
   - key: ada_sampatha
     source: NLB

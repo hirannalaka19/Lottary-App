@@ -249,6 +249,20 @@ class Row:
     small_from: str = ""                    # "html", "image" or "manual"
 
 
+_SMALL_PER_LINE = 2
+
+
+def small_lines(row: Row) -> list[tuple[tuple[str, tuple[str, ...]], ...]]:
+    """A row's small numbers, split into the lines the window shows them on.
+
+    One line, except where the right side is wide as well: Lagna-Waasi has a
+    sign and a number there, and the last of its four small numbers was cut
+    off.  Those go two to a line."""
+    if len(row.extras) < 2 or len(row.small) <= _SMALL_PER_LINE:
+        return [row.small]
+    return [row.small[i:i + _SMALL_PER_LINE] for i in range(0, len(row.small), _SMALL_PER_LINE)]
+
+
 def table_rows(sheet: Sheet, cfg: config.Config) -> list[Row]:
     """The sheet's draws as rows, in the order and shape the sheet prints."""
     specs = {s["key"]: s for s in cfg.lotteries}
@@ -257,6 +271,8 @@ def table_rows(sheet: Sheet, cfg: config.Config) -> list[Row]:
         spec = specs.get(draw.key, {})
         if draw.zodiac:
             extras = [("zodiac", zodiac.sinhala(draw.zodiac))]
+            if draw.super_number:
+                extras.append(("super", draw.super_number))
         else:
             found = {"letter": draw.letter, "super": draw.super_number}
             order = (spec.get("right") or "letter super").split()
