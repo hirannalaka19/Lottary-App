@@ -461,8 +461,11 @@ def test_kapruka_special_draw_has_three_numbers() -> None:
     printed = _re.findall(r'<div class="cap"[^>]*>(.*?)</div><div class="capnum">(.*?)</div>', cell)
     check("kapruka: each number stands under the name of its prize",
           [(n, "".join(_re.findall(r'class="b">(\d+)<', d))) for n, d in printed],
-          [("Car Prize", "5132102"), ("Motorbike Prize", "179623"),
-           ("Rs. 100,000 Prize", "296490")])
+          [("Special Number for the Car Prize", "5132102"),
+           ("Special Number for the Motorbike Prize", "179623"),
+           ("Special Number for the Rs. 100,000/- Cash Prize", "296490")])
+    size = render._caption_pt([n for n, _ in printed], cfg)
+    check("kapruka: the names stay big enough to read ({}pt)".format(size), size >= 4.9, True)
 
 
 def test_config_covers_both_sites() -> None:

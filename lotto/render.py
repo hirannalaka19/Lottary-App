@@ -114,8 +114,18 @@ def has_captions(spec: dict, shown: list) -> bool:
     return bool(spec.get("bonus_captions")) and all(label for label, _ in shown)
 
 
-_CAPTION_EM = 0.56          # rough width of a bold letter, for fitting the names
-_CAPTION_GAP_MM = 2.5
+_CAPTION_GAP_MM = 2.0
+# Widths of bold letters in em, a little generous, for fitting the names.
+_NARROW, _WIDE = frozenset(" iljI.,'-/|()!:;"), frozenset("mwMW")
+
+
+def _caption_em(name: str) -> float:
+    """About how wide a name is, in em of its own type."""
+    return sum(
+        0.30 if c in _NARROW else 0.90 if c in _WIDE else 0.40 if c in "frt"
+        else 0.66 if c.isupper() else 0.58
+        for c in name
+    )
 _CAPTION_LINE = 1.1
 _CAPTION_TOP_MM = 0.2
 _CAPTIONED_TIER_LINE = 0.95     # digits only, so they can sit tighter than usual
@@ -126,7 +136,7 @@ def _caption_pt(names: list, cfg: Config) -> float:
     fit side by side - the cell clips rather than wraps."""
     want = float(cfg.layout.get("bonus_caption_pt", 5.5))
     room = _numbers_column_mm(cfg) - max(0, len(names) - 1) * _CAPTION_GAP_MM
-    ems = sum(len(n) for n in names) * _CAPTION_EM
+    ems = sum(_caption_em(n) for n in names)
     return round(min(want, room / (ems * _PT_MM)), 2) if ems else want
 
 

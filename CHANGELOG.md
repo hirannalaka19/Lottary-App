@@ -6,7 +6,7 @@ Each version of FoX Lottary, newest first. Downloads are on the
 ## 1.0.4 - 2026-12-31
 
 - Kapruka's special draw, new on 2026-12-30: its car, motorbike and Rs. 100,000
-  numbers are read from dlb.lk's picture and printed with their names. Version
+  numbers are read from dlb.lk's picture and printed under the picture's wording. Version
   1.0.3 prints nothing on a day Kapruka has one.
 
 ## 1.0.3 - 2026-12-29

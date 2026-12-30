@@ -229,7 +229,10 @@ lotteries:
     right: "super letter"
     expect: { tiers: [4], letter: true, super_number: true, bonus: "optional:7+6+6" }
     bonus_captions: true
-    bonus_labels: ["Car Prize", "Motorbike Prize", "Rs. 100,000 Prize"]
+    bonus_labels:                  # the wording on the picture
+      - "Special Number for the Car Prize"
+      - "Special Number for the Motorbike Prize"
+      - "Special Number for the Rs. 100,000/- Cash Prize"
 
   - key: ada_kotipathi
     source: DLB
