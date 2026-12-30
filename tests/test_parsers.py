@@ -430,6 +430,41 @@ def test_lagna_waasi_takes_the_place_of_jaya() -> None:
            'class="letter">V<' in page), (True, 4, 4, True))
 
 
+def test_kapruka_special_draw_has_three_numbers() -> None:
+    """From draw 2567 (2026-12-30) Kapruka can carry a picture with three
+    numbers - car (7 digits), motorbike (6) and Rs. 100,000 (6).  Until then
+    it never had one, and 1.0.3 refused the whole sheet over it."""
+    import re as _re
+    from lotto import render
+    from lotto.models import Draw
+
+    cfg = load()
+    spec = [s for s in cfg.lotteries if s["key"] == "kapruka"][0]
+
+    def draw(**changes):
+        good = dict(key="kapruka", source="DLB", draw_no="2567", letter="I", super_number="26",
+                    tiers=[["27", "43", "51", "60"]], bonus=list("5132102179623296490"),
+                    bonus_parts=[7, 6, 6], bonus_source="image", bonus_image="https://x/KP.jpg")
+        return Draw(**{**good, **changes})
+
+    def ok(**changes) -> bool:
+        return validate.check_draw(draw(**changes), spec).ok
+
+    check("kapruka: the three numbers print", ok(), True)
+    check("kapruka: an ordinary day with no picture prints",
+          ok(bonus=[], bonus_parts=[], bonus_source=None, bonus_image=None), True)
+    check("kapruka: a picture that was not read stops the sheet",
+          ok(bonus=[], bonus_parts=[], bonus_source=None), False)
+    check("kapruka: only two of the three is refused",
+          ok(bonus=list("5132102179623"), bonus_parts=[7, 6]), False)
+    cell = render._numbers_cell(draw(), cfg, spec)
+    printed = _re.findall(r'<div class="cap"[^>]*>(.*?)</div><div class="capnum">(.*?)</div>', cell)
+    check("kapruka: each number stands under the name of its prize",
+          [(n, "".join(_re.findall(r'class="b">(\d+)<', d))) for n, d in printed],
+          [("Car Prize", "5132102"), ("Motorbike Prize", "179623"),
+           ("Rs. 100,000 Prize", "296490")])
+
+
 def test_config_covers_both_sites() -> None:
     cfg = load()
     check("config: number of rows on the sheet", len(cfg.lotteries), 18)
@@ -586,6 +621,8 @@ def test_special_number_reading() -> None:
         # A weak "7": cut out on its own it read "1", so this layout is not cut out.
         ("LW_5030_2026-10-18.png", "5030", "2026-10-18", 5, "71338"),
         ("LW_5031_2026-10-19.png", "5031", "2026-10-19", 5, "59272"),
+        # Kapruka's first special draw: car, motorbike and Rs. 100,000 numbers.
+        ("KP_2567_2026-12-30.jpg", "2567", "2026-12-30", [7, 6, 6], "5132102179623296490"),
     ]
     for name, draw_no, day, want, truth in cases:
         data = (folder / name).read_bytes()
@@ -1463,6 +1500,7 @@ def main() -> int:
         test_suba_dawasak_has_two_promotional_numbers,
         test_mahajana_sampatha_has_four_lucky_numbers,
         test_lagna_waasi_takes_the_place_of_jaya,
+        test_kapruka_special_draw_has_three_numbers,
         test_config_covers_both_sites,
         test_zodiac_names,
         test_bonus_rule_reads_one_or_several_numbers,

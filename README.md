@@ -190,6 +190,8 @@ two winning numbers.
 * DLB — the *Super Cash* / *Lucky Chance* special number for Super Ball and
   Shanida. DLB publishes these **only inside a picture**, so the app reads the
   picture. See *How the special numbers are handled* below.
+* DLB — Kapruka's special draw (first on 2026-12-30), also only in a picture:
+  the car, motorbike and Rs. 100,000 numbers, each under its name.
 
 ---
 

@@ -100,7 +100,8 @@ layout:
 #                            "optional:" in front = only on some days
 #   bonus_lead : for each small number, how many of its first digits are
 #             printed together as one number (Mahajana Sampatha's "18")
-#   bonus_captions : true prints the website's own name above each small number
+#   bonus_captions : true prints a name above each small number - the website's
+#             own, or bonus_labels where the website gives them only in a picture
 #   right   : order of the right-hand column -> "letter super" or "super letter"
 # ---------------------------------------------------------------------
 lotteries:
@@ -218,13 +219,17 @@ lotteries:
     pad: 2
     expect: { tiers: [4], letter: true, bonus: "optional:5" }
 
+  # From draw 2567 (2026-12-30) a special-draw graphic with three numbers:
+  # a car (7 digits), a motorbike (6) and Rs. 100,000 (6).  All three or none.
   - key: kapruka
     source: DLB
     match: "Kapruka"
     name_si: "කෝටිපති කප්රුක"
     pad: 2
     right: "super letter"
-    expect: { tiers: [4], letter: true, super_number: true, bonus: 0 }
+    expect: { tiers: [4], letter: true, super_number: true, bonus: "optional:7+6+6" }
+    bonus_captions: true
+    bonus_labels: ["Car Prize", "Motorbike Prize", "Rs. 100,000 Prize"]
 
   - key: ada_kotipathi
     source: DLB
